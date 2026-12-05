@@ -28,7 +28,13 @@
 
       <section class="cartao perfil" aria-label="Dados do perfil">
         <div class="perfil__topo">
-          <span class="avatar perfil__avatar" aria-hidden="true" data-iniciais></span>
+          <div class="perfil__foto">
+            <span class="avatar perfil__avatar" data-avatar></span>
+            <label class="perfil__mudar-foto" data-mudar-foto>
+              Alterar foto
+              <input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" data-ficheiro-foto>
+            </label>
+          </div>
           <div>
             <h2 class="perfil__nome" data-nome></h2>
             <p class="perfil__funcao" data-funcao></p>
@@ -46,18 +52,18 @@
 
         <div class="separadores" role="tablist" aria-label="Secções do perfil">
           <button class="separador" type="button" role="tab" id="tab-info" aria-controls="painel-info" aria-selected="true">Informação pessoal</button>
-          <button class="separador" type="button" role="tab" id="tab-notif" aria-controls="painel-notif" aria-selected="false">Notificações</button>
-          <button class="separador" type="button" role="tab" id="tab-seg" aria-controls="painel-seg" aria-selected="false">Segurança</button>
+          <button class="separador" type="button" role="tab" id="tab-equipas" aria-controls="painel-equipas" aria-selected="false">Equipas</button>
+          <button class="separador" type="button" role="tab" id="tab-projetos" aria-controls="painel-projetos" aria-selected="false">Projetos</button>
         </div>
 
         <div role="tabpanel" id="painel-info" aria-labelledby="tab-info">
           <dl class="dados" data-dados></dl>
         </div>
-        <div role="tabpanel" id="painel-notif" aria-labelledby="tab-notif" hidden>
-          <p class="vazio">As preferências de notificações vão aparecer aqui.</p>
+        <div role="tabpanel" id="painel-equipas" aria-labelledby="tab-equipas" hidden>
+          <ul class="perfil__lista" data-equipas></ul>
         </div>
-        <div role="tabpanel" id="painel-seg" aria-labelledby="tab-seg" hidden>
-          <p class="vazio">As opções de segurança vão aparecer aqui.</p>
+        <div role="tabpanel" id="painel-projetos" aria-labelledby="tab-projetos" hidden>
+          <ul class="perfil__lista" data-projetos></ul>
         </div>
       </section>
     </main>

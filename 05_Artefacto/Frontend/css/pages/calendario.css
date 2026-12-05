@@ -399,3 +399,73 @@
   display: flex;
   gap: var(--esp-2);
 }
+
+/* Entrega de um projeto */
+.evento--entrega {
+  --cor-evento: #b0125b;
+  --fundo-evento: #fde4f0;
+  --ponto-evento: #db2777;
+  --hora-evento: #d0679a;
+}
+
+.evento--entrega .evento__titulo::before {
+  border-radius: 2px;
+}
+
+/* --- Filtro e legenda --------------------------------------------------------- */
+
+.calendario__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin: var(--esp-4) 0;
+}
+
+.filtro--pequeno {
+  min-height: 44px;
+  font-size: var(--texto-sm);
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.legenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legenda__cor {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legenda__cor--reuniao { background: #a967ec; }
+.legenda__cor--prazo { background: #f97316; }
+.legenda__cor--atrasada { background: #ef4444; }
+.legenda__cor--entrega { background: #db2777; border-radius: 2px; }
+.legenda__cor--evento { background: #16a974; }
+
+.proximo--prazo::before { background: #f97316; }
+.proximo--entrega::before { background: #db2777; }
+.proximo--evento::before { background: #16a974; }
+
+.evento-detalhe__quando {
+  margin-top: var(--esp-2);
+  color: var(--texto-secundario);
+}
+
+.evento-detalhe__descricao {
+  margin-top: var(--esp-3);
+  white-space: pre-line;
+}

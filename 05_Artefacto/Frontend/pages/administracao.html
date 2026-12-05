@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/pages/extras.css">
+  <link rel="stylesheet" href="../css/pages/admin.css">
 
   <script type="module" src="../js/comum.js"></script>
   <script type="module" src="../js/pages/administracao.js"></script>
@@ -23,25 +24,51 @@
 
     <main class="conteudo">
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Administração</h1>
+        <div>
+          <h1 class="titulo-pagina">Painel de administração</h1>
+          <p class="admin-subtitulo" data-atualizado>A carregar…</p>
+        </div>
+        <a class="botao botao--compacto botao--secundario" href="estado.html">Ver arquitetura</a>
       </header>
 
       <dl class="resumo-numeros" data-numeros></dl>
 
-      <div class="cartao tabela">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Pessoa</th>
-              <th scope="col">Email</th>
-              <th scope="col">Função</th>
-              <th scope="col">Perfil</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody data-linhas></tbody>
-        </table>
-      </div>
+      <section class="cartao admin-seccao" aria-labelledby="titulo-progresso">
+        <div class="admin-seccao__cabecalho">
+          <h2 class="admin-seccao__titulo" id="titulo-progresso">Tarefas por projeto</h2>
+          <ul class="admin-legenda" data-legenda></ul>
+        </div>
+        <div class="admin-barras" data-barras></div>
+        <details class="admin-tabela-dados">
+          <summary>Ver como tabela</summary>
+          <div class="tabela"><table data-tabela-projetos></table></div>
+        </details>
+      </section>
+
+      <section class="cartao admin-seccao" aria-labelledby="titulo-equipas">
+        <h2 class="admin-seccao__titulo" id="titulo-equipas">Equipas</h2>
+        <div class="tabela"><table data-tabela-equipas></table></div>
+      </section>
+
+      <section class="cartao admin-seccao" aria-labelledby="titulo-pessoas">
+        <h2 class="admin-seccao__titulo" id="titulo-pessoas">Utilizadores</h2>
+        <div class="tabela">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Pessoa</th>
+                <th scope="col">Email</th>
+                <th scope="col">Função</th>
+                <th scope="col">Perfil</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody data-linhas></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="admin-dica" role="tooltip" data-dica hidden></div>
     </main>
   </div>
 

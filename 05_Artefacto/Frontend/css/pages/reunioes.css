@@ -332,3 +332,46 @@
 .dialogo .formulario {
   margin-top: var(--esp-4);
 }
+
+/* --- Sugerir horário (IA) ----------------------------------------------------- */
+
+.sugerir-horario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.sugerir-horario .botao {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.sugerir-horario__ajuda,
+.sugerir-horario__titulo {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.sugerir-horario__opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin-top: var(--esp-2);
+}
+
+.sugerir-horario .filtro-chip {
+  padding: 8px 16px;
+  border: 1px solid var(--cor-primaria);
+  border-radius: 999px;
+  background: var(--fundo-icone);
+  color: var(--cor-primaria);
+  font: inherit;
+  font-size: var(--texto-sm);
+  cursor: pointer;
+}
+
+.detalhe__acoes {
+  flex-wrap: wrap;
+}

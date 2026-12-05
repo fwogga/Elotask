@@ -213,3 +213,74 @@
   display: grid;
   gap: var(--esp-3);
 }
+
+/* --- Tarefas atrasadas ------------------------------------------------------ */
+
+.tarefa-cartao--atrasada {
+  border-left: 4px solid var(--estado-erro);
+}
+
+.tarefa-cartao__alerta {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--estado-erro-fundo);
+  color: var(--estado-erro);
+  font-size: 12px;
+  font-weight: var(--peso-semibold);
+}
+
+/* --- Progresso por projeto --------------------------------------------------- */
+
+.progresso-projetos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--esp-3);
+  margin: var(--esp-5) 0;
+}
+
+.progresso-projetos:empty {
+  display: none;
+}
+
+.progresso-projeto {
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-cartao);
+  background: var(--fundo-superficie);
+}
+
+.progresso-projeto__nome {
+  font-weight: var(--peso-semibold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progresso-projeto__nome a:hover {
+  color: var(--cor-primaria);
+}
+
+.progresso-projeto__meta {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.progresso-projeto__meta strong {
+  color: var(--estado-erro);
+}
+
+.conteudo--tarefas .filtros {
+  gap: var(--esp-3);
+}
+
+.tarefa-cartao__prazo {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .tarefa-cartao__rodape {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}

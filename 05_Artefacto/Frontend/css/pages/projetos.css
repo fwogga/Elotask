@@ -301,3 +301,120 @@
     flex-wrap: wrap;
   }
 }
+
+/* --- Lista: filtros e ações ------------------------------------------------ */
+
+.filtros-projetos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: var(--esp-5) 0 var(--esp-6);
+}
+
+.filtro-chip {
+  padding: 8px 18px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--fundo-superficie);
+  font: inherit;
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+  cursor: pointer;
+}
+
+.filtro-chip[aria-pressed="true"] {
+  border-color: var(--cor-primaria);
+  background: var(--fundo-icone);
+  color: var(--cor-primaria);
+  font-weight: var(--peso-semibold);
+}
+
+/* --- Detalhe: ações do gestor, atalhos e números ------------------------------ */
+
+.projeto-topo .titulo-pagina {
+  flex: 1;
+}
+
+.projeto-topo__acoes {
+  display: flex;
+  gap: var(--esp-2);
+}
+
+.projeto-topo__acoes[hidden] {
+  display: none;
+}
+
+.projeto-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin-top: var(--esp-5);
+}
+
+.projeto-atalhos .atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 8px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--fundo-superficie);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  color: var(--texto-titulo);
+}
+
+.projeto-atalhos .atalho:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.progresso-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-2);
+  margin: var(--esp-4) 0 0;
+  text-align: center;
+}
+
+.progresso-numeros dt {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.progresso-numeros dd {
+  margin: 0;
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-bold);
+}
+
+.progresso-numeros .atrasadas dd {
+  color: var(--estado-erro);
+}
+
+.linha--atrasada .linha__meta {
+  color: var(--estado-erro);
+}
+
+/* Deixa espaço para o sino fixo no canto superior direito */
+.projeto-topo__acoes,
+.cabecalho-pagina--acoes .botao {
+  margin-right: 76px;
+}
+
+@media (max-width: 600px) {
+  .projeto-topo {
+    flex-wrap: wrap;
+    gap: var(--esp-3);
+    padding-right: 64px;
+  }
+
+  .projeto-topo .titulo-pagina {
+    font-size: 30px;
+  }
+
+  .projeto-atalhos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}

@@ -376,3 +376,48 @@
 .chat__ligar {
   margin-left: auto;
 }
+
+/* Anexo é um botão que descarrega o ficheiro */
+button.anexo {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.anexo:hover .anexo__nome {
+  color: var(--cor-primaria);
+  text-decoration: underline;
+}
+
+/* --- Estado do tempo real ------------------------------------------------------ */
+
+.ligacao-estado {
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+}
+
+.ligacao-estado:not([hidden]) ~ .chat__ligar {
+  margin-left: 0;
+}
+
+.ligacao-estado::before {
+  content: "● ";
+}
+
+.ligacao-estado--ok { background: var(--estado-sucesso-fundo); color: var(--estado-sucesso); }
+.ligacao-estado--aviso { background: var(--estado-aviso-fundo); color: var(--estado-aviso); }
+.ligacao-estado--erro { background: var(--estado-erro-fundo); color: var(--estado-erro); }
+
+.mensagem__balao .link {
+  overflow-wrap: anywhere;
+}
+
+[data-partilhar-documento] {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}

@@ -1,42 +1,71 @@
-# Metade do EloTask corre no PC e a outra metade aqui, no Docker:
+# O EloTask todo corre no Docker, com duas cópias de cada camada:
 #
-#   browser -> balanceador-frontend (8080) -> frontend do PC (5501, aberto pelo iniciar.bat)    + contentor "frontend"
-#           -> balanceador-backend  (8081) -> servidor do PC (iniciar.bat) + contentor "servidor"
-#                                          -> MySQL do MAMP (PC)           + contentor "db" (cada uma copia a outra)
+#   browser -> balanceador-frontend (8080) -> frontend1, frontend2
+#           -> balanceador-backend  (8081) -> servidor1, servidor2  (cada um com o seu serviço de IA: ia1, ia2)
+#                                   (3306, interno) -> db1 (principal), db2 (reserva); db1 e db2 copiam-se um ao outro
+#   monitor: lê o estado de cada peça para o dashboard de administração (/monitor/ no balanceador do backend)
 #
-# Arrancar: primeiro o MAMP, o iniciar.bat e o Live Server; depois  docker compose up -d --build
-# Abrir:    http://localhost:8080
+# Arrancar: docker compose up -d --build      Abrir: http://localhost:8080
 # Os segredos vêm do ficheiro .env desta pasta (ver .env.example).
-#
-# Só na primeira vez, depois de o contentor "replicacao" terminar, corre no phpMyAdmin do PC
-# (para o PC também copiar as alterações feitas no Docker):
-#   CHANGE MASTER TO MASTER_HOST='127.0.0.1', MASTER_PORT=3307, MASTER_USER='replicacao',
-#     MASTER_PASSWORD='<REPLICACAO_PASSWORD>', MASTER_AUTO_POSITION=1;
-#   START SLAVE;
+# Na primeira vez o db1 carrega base_dados/01, 02 e 03; o contentor "replicacao" copia-o para o db2 e liga a replicação.
+
+x-servidor: &servidor
+  build: ./servidor
+  restart: always
+  depends_on:
+    - balanceador-backend
+  volumes:
+    - ./servidor/uploads:/app/uploads
+
+x-servidor-env: &servidor-env
+  PORT: 3000
+  DB_HOST: balanceador-backend
+  DB_PORT: 3306
+  DB_USER: elotask
+  DB_PASSWORD: ${DB_APP_PASSWORD}
+  DB_NAME: elotask
+  AUTH_MODE: jwt
+  JWT_SECRET: ${JWT_SECRET}
+  CHAMADAS_CHAVE: ${CHAMADAS_CHAVE}
+  IA_SERVICE_API_KEY: ${IA_API_KEY}
+  TZ: Europe/Lisbon
+
+x-db: &db
+  image: mysql:5.7
+  restart: always
+  environment: &db-env
+    MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    MYSQL_INITDB_SKIP_TZINFO: "1"
+    TZ: Europe/Lisbon
+  healthcheck:
+    test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD}"]
+    interval: 5s
+    retries: 60
 
 services:
-  db:
-    image: mysql:5.7
-    restart: always
-    command: >-
-      --server-id=2 --log-bin=mysql-bin --binlog-format=ROW --log-slave-updates=ON
-      --gtid-mode=ON --enforce-gtid-consistency=ON
-      --auto-increment-increment=2 --auto-increment-offset=2
-      --lower-case-table-names=1
-      --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+  db1:
+    <<: *db
+    command: --server-id=1 --auto-increment-offset=1 --log-bin=mysql-bin --binlog-format=ROW --log-slave-updates=ON --gtid-mode=ON --enforce-gtid-consistency=ON --auto-increment-increment=2 --lower-case-table-names=1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-      TZ: Europe/Lisbon
+      <<: *db-env
+      MYSQL_DATABASE: elotask
     volumes:
-      - dados:/var/lib/mysql
+      - dados1:/var/lib/mysql
+      - ./base_dados/01_elotask.sql:/docker-entrypoint-initdb.d/01_elotask.sql:ro
+      - ./base_dados/02_palavras_passe.sql:/docker-entrypoint-initdb.d/02_palavras_passe.sql:ro
+      - ./base_dados/03_dados_apresentacao.sql:/docker-entrypoint-initdb.d/03_dados_apresentacao.sql:ro
     ports:
       - "3307:3306"
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD}"]
-      interval: 5s
-      retries: 60
 
-  # Corre uma vez: copia a base de dados do PC e liga a replicação PC -> Docker
+  db2:
+    <<: *db
+    command: --server-id=2 --auto-increment-offset=2 --log-bin=mysql-bin --binlog-format=ROW --log-slave-updates=ON --gtid-mode=ON --enforce-gtid-consistency=ON --auto-increment-increment=2 --lower-case-table-names=1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - dados2:/var/lib/mysql
+    ports:
+      - "3308:3306"
+
+  # Corre uma vez: copia o db1 para o db2 (se o db2 estiver vazio) e liga a replicação nos dois sentidos
   replicacao:
     image: mysql:5.7
     restart: on-failure
@@ -47,44 +76,46 @@ services:
       REPLICACAO_PASSWORD: ${REPLICACAO_PASSWORD}
     volumes:
       - ./base_dados:/base_dados:ro
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
-      db:
+      db1:
+        condition: service_healthy
+      db2:
         condition: service_healthy
 
-  ia:
+  ia1:
     build: ./ia_service
     restart: always
     environment:
       IA_API_KEY: ${IA_API_KEY}
 
-  servidor:
-    build: ./servidor
+  ia2:
+    build: ./ia_service
     restart: always
     environment:
-      PORT: 3000
-      DB_HOST: balanceador-backend
-      DB_PORT: 3306
-      DB_USER: elotask
-      DB_PASSWORD: ${DB_APP_PASSWORD}
-      DB_NAME: elotask
-      AUTH_MODE: dev
-      JWT_SECRET: ${JWT_SECRET}
-      CHAMADAS_CHAVE: ${CHAMADAS_CHAVE}
-      IA_SERVICE_URL: http://ia:8000
-      IA_SERVICE_API_KEY: ${IA_API_KEY}
-      # Os lembretes de prazos já são enviados pelo servidor do PC
-      LEMBRETES_ATIVOS: "false"
-      TZ: Europe/Lisbon
-    volumes:
-      # A mesma pasta de anexos que o servidor do PC usa
-      - ./servidor/uploads:/app/uploads
-    depends_on:
-      - balanceador-backend
-      - ia
+      IA_API_KEY: ${IA_API_KEY}
 
-  frontend:
+  servidor1:
+    <<: *servidor
+    environment:
+      <<: *servidor-env
+      IA_SERVICE_URL: http://ia1:8000
+      LEMBRETES_ATIVOS: "true"
+
+  # Os lembretes só correm no servidor1, para não serem enviados a dobrar
+  servidor2:
+    <<: *servidor
+    environment:
+      <<: *servidor-env
+      IA_SERVICE_URL: http://ia2:8000
+      LEMBRETES_ATIVOS: "false"
+
+  frontend1:
+    image: nginx:1.29-alpine
+    restart: always
+    volumes:
+      - ../Frontend:/usr/share/nginx/html:ro
+
+  frontend2:
     image: nginx:1.29-alpine
     restart: always
     volumes:
@@ -97,8 +128,6 @@ services:
       - ./nginx-frontend.conf:/etc/nginx/nginx.conf:ro
     ports:
       - "8080:80"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   balanceador-backend:
     image: nginx:1.29-alpine
@@ -107,11 +136,17 @@ services:
       - ./nginx-backend.conf:/etc/nginx/nginx.conf:ro
     ports:
       - "8081:8081"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
-      db:
+      db1:
         condition: service_healthy
 
+  monitor:
+    build: ./monitor
+    restart: always
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+
 volumes:
-  dados:
+  dados1:
+  dados2:

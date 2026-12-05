@@ -23,18 +23,22 @@ const estado = { tarefas: [], projetos: new Map(), pessoas: new Map(), editarId:
 
 // Só o gestor do projeto (quem o criou) cria, edita e apaga tarefas; os outros só mudam o estado
 const gereProjeto = (projetoId) => estado.projetos.get(projetoId)?.gestorId === estado.eu?.id;
-const filtros = { texto: "", projeto: "", responsavel: "", prioridade: "" };
+const filtros = { texto: "", projeto: "", responsavel: "", prioridade: "", estado: "" };
+const ATUALIZAR_MS = 30000;
 
 const dialogo = document.querySelector("[data-dialogo-tarefa]");
 const form = document.querySelector("[data-form-tarefa]");
 
 // --- Quadro ---------------------------------------------------------------
 
+const atrasadaT = (t) => t.estado !== "concluida" && estaAtrasada(t.prazo);
+
 function passaFiltros(t) {
   return (!filtros.texto || t.titulo.toLowerCase().includes(filtros.texto))
     && (!filtros.projeto || t.projetoId === Number(filtros.projeto))
     && (!filtros.responsavel || t.responsaveis.includes(Number(filtros.responsavel)))
-    && (!filtros.prioridade || t.prioridade === filtros.prioridade);
+    && (!filtros.prioridade || t.prioridade === filtros.prioridade)
+    && (!filtros.estado || (filtros.estado === "atrasada" ? atrasadaT(t) : t.estado === filtros.estado));
 }
 
 function cartao(t) {
@@ -43,7 +47,8 @@ function cartao(t) {
   const pessoas = t.responsaveis.map((id) => avatar(estado.pessoas.get(id), "sm")).join("");
 
   return `
-    <li class="cartao tarefa-cartao" draggable="true" data-id="${t.id}">
+    <li class="cartao tarefa-cartao${atrasada ? " tarefa-cartao--atrasada" : ""}" draggable="true" data-id="${t.id}">
+      ${atrasada ? '<span class="tarefa-cartao__alerta">Atrasada</span>' : ""}
       <h3 class="tarefa-cartao__titulo">
         <button class="tarefa-cartao__abrir" type="button" data-abrir="${t.id}">${esc(t.titulo)}</button>
       </h3>
@@ -63,6 +68,7 @@ function renderQuadro() {
     .filter(passaFiltros)
     .sort((a, b) => a.prazo.localeCompare(b.prazo));
 
+  renderProgresso();
   for (const coluna of document.querySelectorAll(".coluna")) {
     const daColuna = visiveis.filter((t) => t.estado === coluna.dataset.estado);
     coluna.querySelector("[data-contagem]").textContent = `(${daColuna.length})`;
@@ -72,12 +78,47 @@ function renderQuadro() {
   }
 }
 
+const ROTULOS_ESTADO = { por_fazer: "Por fazer", em_progresso: "Em progresso", concluida: "Concluída" };
+
+// Muda logo no quadro; se o servidor recusar, volta atrás e mostra o erro
 async function mudarEstado(id, novoEstado) {
   const tarefa = estado.tarefas.find((t) => t.id === id);
   if (!tarefa || tarefa.estado === novoEstado) return;
-  Object.assign(tarefa, await atualizarTarefa(id, { estado: novoEstado }));
+  const anterior = tarefa.estado;
+  tarefa.estado = novoEstado;
   renderQuadro();
-  aviso(`"${tarefa.titulo}" movida.`);
+  try {
+    await atualizarTarefa(id, { estado: novoEstado });
+    aviso(`«${tarefa.titulo}» passou para ${ROTULOS_ESTADO[novoEstado]}.`);
+  } catch (erro) {
+    tarefa.estado = anterior;
+    renderQuadro();
+    aviso(`Não foi possível mover a tarefa: ${erro.message}`);
+  }
+}
+
+// Barra de progresso de cada projeto (ou só do projeto filtrado)
+function renderProgresso() {
+  const caixa = document.querySelector("[data-progresso-projetos]");
+  const projetos = [...estado.projetos.values()].filter((p) => !p.arquivado && (!filtros.projeto || p.id === Number(filtros.projeto)));
+  caixa.innerHTML = projetos.map((p) => {
+    const doProjeto = estado.tarefas.filter((t) => t.projetoId === p.id);
+    if (!doProjeto.length) return "";
+    const feitas = doProjeto.filter((t) => t.estado === "concluida").length;
+    const atrasadas = doProjeto.filter(atrasadaT).length;
+    const pct = Math.round((feitas / doProjeto.length) * 100);
+    return `
+      <div class="progresso-projeto">
+        <p class="progresso-projeto__nome"><a href="projetos.html?id=${p.id}">${esc(p.nome)}</a></p>
+        <div class="progresso">
+          <div class="progresso__trilho" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${esc(p.nome)}">
+            <div class="progresso__barra" style="width: ${pct}%"></div>
+          </div>
+          <span>${pct}%</span>
+        </div>
+        <p class="progresso-projeto__meta">${feitas}/${doProjeto.length} concluídas${atrasadas ? ` · <strong>${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}</strong>` : ""}</p>
+      </div>`;
+  }).join("");
 }
 
 // --- Arrastar entre colunas ------------------------------------------------
@@ -227,6 +268,7 @@ function abrirFormulario(tarefa = null) {
       form.projetoId.insertAdjacentHTML("beforeend", `<option value="${tarefa.projetoId}">${esc(estado.projetos.get(tarefa.projetoId)?.nome ?? "")}</option>`);
     }
     form.titulo.value = tarefa.titulo;
+    form.descricao.value = tarefa.descricao ?? "";
     form.projetoId.value = tarefa.projetoId;
     form.prazo.value = tarefa.prazo;
     form.prioridade.value = tarefa.prioridade;
@@ -249,6 +291,7 @@ function lerFormulario() {
   limparErros();
   const dados = {
     titulo: form.titulo.value.trim(),
+    descricao: form.descricao.value.trim(),
     projetoId: Number(form.projetoId.value) || null,
     prazo: form.prazo.value,
     prioridade: form.prioridade.value,
@@ -276,23 +319,36 @@ async function guardar(e) {
   const dados = lerFormulario();
   if (!dados) return;
 
-  if (estado.editarId) {
-    const atualizada = await atualizarTarefa(estado.editarId, dados);
-    Object.assign(estado.tarefas.find((t) => t.id === estado.editarId), atualizada);
-    aviso("Tarefa atualizada.");
-  } else {
-    estado.tarefas.push(await criarTarefa(dados));
-    aviso("Tarefa criada.");
+  const botao = form.querySelector("[type=submit]");
+  botao.disabled = true;
+  try {
+    if (estado.editarId) {
+      const atualizada = await atualizarTarefa(estado.editarId, dados);
+      Object.assign(estado.tarefas.find((t) => t.id === estado.editarId), dados, atualizada);
+      aviso("Tarefa atualizada.");
+    } else {
+      estado.tarefas.push(await criarTarefa(dados));
+      aviso("Tarefa criada.");
+    }
+    dialogo.close();
+    renderQuadro();
+  } catch (erro) {
+    aviso(`Não foi possível guardar: ${erro.message}`);
+  } finally {
+    botao.disabled = false;
   }
-  dialogo.close();
-  renderQuadro();
 }
 
 async function apagar() {
   const tarefa = estado.tarefas.find((t) => t.id === estado.editarId);
   dialogo.close();
   if (!(await confirmar(`Apagar a tarefa "${tarefa.titulo}"?`, "Apagar"))) return;
-  await apagarTarefa(tarefa.id);
+  try {
+    await apagarTarefa(tarefa.id);
+  } catch (erro) {
+    aviso(`Não foi possível apagar: ${erro.message}`);
+    return;
+  }
   estado.tarefas = estado.tarefas.filter((t) => t.id !== tarefa.id);
   renderQuadro();
   aviso("Tarefa apagada.");
@@ -353,9 +409,16 @@ async function iniciar() {
   if (params.get("tarefa")) {
     const tarefa = estado.tarefas.find((t) => t.id === Number(params.get("tarefa")));
     if (tarefa) abrirFormulario(tarefa);
-  } else if (params.get("nova")) {
+  } else if (params.get("nova") && !document.querySelector("[data-nova-tarefa]").hidden) {
     abrirFormulario();
   }
+
+  // Atualização automática (o que os colegas mudaram), sem mexer enquanto há uma janela aberta
+  setInterval(async () => {
+    if (document.hidden || dialogo.open || document.querySelector("dialog[open]")) return;
+    estado.tarefas = await getTarefas().catch(() => estado.tarefas);
+    renderQuadro();
+  }, ATUALIZAR_MS);
 }
 
 iniciar().catch((erro) => {

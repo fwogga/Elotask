@@ -1,11 +1,13 @@
 // Único sítio onde as páginas vão buscar e guardar dados.
 //
 // Servidor (Node + MySQL), sempre através do balanceador do backend:
-//  - parte principal (raiz): login, equipas, projetos, tarefas, checklists, turnos,
-//    ausências, eventos do calendário, histórico
+//  - parte principal (raiz): login, equipas, projetos, tarefas, checklists,
+//    eventos do calendário, histórico
 //  - parte de comunicação (/api): utilizadores, mensagens, canais, chamadas, reuniões,
 //    notificações, lembretes, assistente IA
-// Documentos ainda não têm API e usam os dados de exemplo guardados no localStorage.
+// Rotas que o backend ainda não tem (documentos, convites, recuperar palavra-passe...) estão
+// descritas em «Backend/a fazer no backend.md»; enquanto devolverem 404 as páginas mostram
+// «Esta funcionalidade ainda não está disponível no servidor.».
 // Se o servidor não responder, tudo usa os dados de exemplo.
 // As páginas não sabem de onde vêm os dados.
 import * as seeds from "../mocks/dados.js";
@@ -13,9 +15,8 @@ import * as seeds from "../mocks/dados.js";
 // "auto": usa o servidor se estiver ligado, senão os dados de exemplo
 // "api": usa sempre o servidor   |   "mocks": usa sempre os dados de exemplo
 const MODO = "auto";
-// Os pedidos vão sempre para o balanceador do backend (8081), que os reparte pelos servidores.
-// Sem o Docker a correr não há balanceador, e usa-se o servidor do PC diretamente (3000).
-const SERVIDORES = [`${location.protocol}//${location.hostname}:8081`, "http://localhost:3000"];
+// Os pedidos vão sempre para o balanceador do backend (8081), que os reparte pelos dois servidores.
+const SERVIDORES = [`${location.protocol}//${location.hostname}:8081`];
 let API_PRINCIPAL = SERVIDORES.at(-1);
 let API_URL = `${API_PRINCIPAL}/api`;
 const CHAVE = "elotask-mocks-v2";
@@ -48,20 +49,63 @@ export const usarApi = () => escolherServidor();
 // A parte principal e a de comunicação estão no mesmo servidor
 export const usarPrincipal = usarApi;
 
+// "Manter sessão iniciada" guarda no localStorage; sem isso a sessão acaba ao fechar o browser
 function lerSessao() {
+  for (const armazem of [sessionStorage, localStorage]) {
+    try {
+      const sessao = JSON.parse(armazem.getItem(CHAVE_SESSAO));
+      if (sessao) return sessao;
+    } catch {
+      // armazenamento indisponível
+    }
+  }
+  return null;
+}
+
+function guardarSessao(sessao, manter = true) {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE_SESSAO)) ?? null;
+    localStorage.removeItem(CHAVE_SESSAO);
+    sessionStorage.removeItem(CHAVE_SESSAO);
+    if (sessao) (manter ? localStorage : sessionStorage).setItem(CHAVE_SESSAO, JSON.stringify(sessao));
   } catch {
-    return null;
+    // sem armazenamento a sessão não sobrevive a um F5
   }
 }
 
-function guardarSessao(sessao) {
+// Lê a validade do JWT sem o verificar (a verificação é feita no servidor)
+function tokenExpirado(token) {
   try {
-    if (sessao) localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
-    else localStorage.removeItem(CHAVE_SESSAO);
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(base64));
+    return Boolean(exp) && exp * 1000 <= Date.now();
   } catch {
-    // sem localStorage a sessão não sobrevive a um F5
+    return false;
+  }
+}
+
+// "ativa", "expirou" ou "nenhuma"; as páginas privadas só abrem com sessão ativa
+export function estadoSessao() {
+  const sessao = lerSessao();
+  if (!sessao) return "nenhuma";
+  if (sessao.token && tokenExpirado(sessao.token)) {
+    guardarSessao(null);
+    return "expirou";
+  }
+  return "ativa";
+}
+
+export const temSessao = () => estadoSessao() === "ativa";
+
+const AINDA_NAO = "Esta funcionalidade ainda não está disponível no servidor.";
+
+// Para rotas que o backend ainda não tem: um 404 passa a «ainda não disponível»
+async function seExistir(acao) {
+  if (!(await usarApi())) throw new Error(AINDA_NAO);
+  try {
+    return await acao();
+  } catch (erro) {
+    if (erro.status === 404 || erro.status === 405) throw new Error(AINDA_NAO);
+    throw erro;
   }
 }
 
@@ -71,9 +115,7 @@ async function pedido(rota, { metodo = "GET", corpo, formulario, raiz = false, k
   const base = raiz ? API_PRINCIPAL : API_URL;
   const sessao = lerSessao();
   const cabecalhos = { Accept: "application/json" };
-  // O token serve nos dois backends (mesmo JWT_SECRET); sem token, o modo dev usa x-user-id
   if (sessao?.token) cabecalhos.Authorization = `Bearer ${sessao.token}`;
-  else if (sessao?.id) cabecalhos["x-user-id"] = String(sessao.id);
   if (corpo) cabecalhos["Content-Type"] = "application/json";
 
   const resposta = await fetch(`${base}${rota}`, {
@@ -84,12 +126,14 @@ async function pedido(rota, { metodo = "GET", corpo, formulario, raiz = false, k
   });
   const json = await resposta.json().catch(() => null);
 
-  if (resposta.status === 401 && !location.pathname.endsWith("login.html")) {
+  // Token inválido ou expirado numa página privada: volta ao login
+  if (resposta.status === 401 && sessao?.token) {
     guardarSessao(null);
-    location.href = "login.html";
+    location.href = "login.html?expirou=1";
   }
   if (!resposta.ok) {
     const erro = new Error(json?.erro ?? json?.mensagem ?? `Erro ${resposta.status} em ${rota}`);
+    erro.status = resposta.status;
     erro.detalhes = json?.detalhes;
     throw erro;
   }
@@ -117,6 +161,9 @@ const pessoaDaApi = (u) => ({
   funcao: u.cargo || (u.tipo_utilizador === "admin" ? "Administrador" : "Colaborador"),
   tipo: u.tipo_utilizador,
   estado: u.estado,
+  numeroEstudante: u.numero_estudante ?? "",
+  curso: u.curso ?? "",
+  foto: u.foto_perfil || null,
   cor: CORES_AVATAR[(u.id_utilizador - 1) % CORES_AVATAR.length],
 });
 
@@ -137,7 +184,7 @@ const reuniaoDaApi = (r) => ({
   inicio: daBd(r.data_inicio),
   fim: daBd(r.data_fim),
   local: r.link_reuniao || r.localizacao || "",
-  projetoId: null,
+  projetoId: r.id_projeto ?? null,
   organizadorId: r.id_criador,
   estado: r.estado,
   participantes: (r.participantes ?? []).map((p) => p.id_utilizador),
@@ -159,8 +206,6 @@ function estadoInicial() {
     equipas: seeds.equipas,
     convites: seeds.convites,
     notificacoes: seeds.notificacoes,
-    turnos: seeds.turnos,
-    pedidosTroca: [],
     conversasIa: [],
   });
 }
@@ -210,7 +255,7 @@ const eHoje = (iso) => new Date(iso).toDateString() === new Date().toDateString(
 
 // --- Utilizadores ---------------------------------------------------------
 
-// gestor = criou pelo menos uma equipa (gere os turnos e as ausências);
+// gestor = criou pelo menos uma equipa;
 // cada projeto tem o seu gestor em projeto.gestorId
 export async function getUtilizadorAtual() {
   if (await usarApi()) {
@@ -238,44 +283,34 @@ export async function getUtilizadores() {
 
 // --- Sessão ---------------------------------------------------------------
 
-// Com palavra-passe usa o login a sério do backend principal. Sem palavra-passe
-// (só para testes, AUTH_MODE=dev) entra só com o email. Aceita "ana.silva" sem o @.
-export async function iniciarSessao({ identificador, palavra = "" }) {
+// Aceita "ana.silva" sem o @. Sem servidor entra nos dados de exemplo só com o email.
+export async function iniciarSessao({ identificador, palavra, manter = true }) {
   const procura = identificador.trim().toLowerCase();
-  const email = procura && !procura.includes("@") ? `${procura}@elotask.pt` : procura;
+  const email = procura.includes("@") ? procura : `${procura}@elotask.pt`;
 
-  if (palavra && (await usarPrincipal())) {
+  if (await usarApi()) {
     const r = await principal("/autenticacao/login", { metodo: "POST", corpo: { email, password: palavra } });
-    guardarSessao({ id: r.utilizador.id_utilizador, token: r.token });
+    guardarSessao({ id: r.utilizador.id_utilizador, token: r.token }, manter);
     return pessoaDaApi(r.utilizador);
   }
-  if (await usarApi()) {
-    const u = await pedido("/auth/entrar", { metodo: "POST", corpo: { email } });
-    guardarSessao({ id: u.id_utilizador, token: u.token });
-    return pessoaDaApi(u);
-  }
-  const u = procura && db.utilizadores.find((x) => x.email === procura || x.email.split("@")[0] === procura);
-  if (u) {
-    db.utilizadorAtualId = u.id;
-    guardar();
-  }
-  return copia(db.utilizadores.find((x) => x.id === db.utilizadorAtualId));
+  const u = db.utilizadores.find((x) => x.email === email);
+  if (!u) throw new Error("Email ou palavra-passe incorretos.");
+  db.utilizadorAtualId = u.id;
+  guardar();
+  guardarSessao({ id: u.id }, manter);
+  return copia(u);
 }
 
-// Campos vazios recebem valores por defeito; um email repetido reutiliza a conta
-export async function registar({ nome, email, telefone, nascimento, palavra }) {
+export async function registar({ nome, email, telefone, numeroEstudante, curso, palavra }) {
   if (await usarApi()) {
-    return pessoaDaApi(await pedido("/auth/registar", { metodo: "POST", corpo: { nome, email, telefone, palavra } }));
+    const corpo = { nome, email, telefone, numero_estudante: numeroEstudante, curso, palavra };
+    return pessoaDaApi(await pedido("/auth/registar", { metodo: "POST", corpo }));
   }
-  const existente = email && db.utilizadores.find((u) => u.email === email);
-  if (existente) return copia(existente);
+  if (db.utilizadores.some((u) => u.email === email)) throw new Error("Já existe uma conta com este email.");
   const id = proximoId(db.utilizadores);
   const novo = {
-    id,
-    nome: nome || `Utilizador ${id}`,
-    email: email || `utilizador${id}@elotask.pt`,
-    telefone, nascimento,
-    funcao: "Membro",
+    id, nome, email, telefone, numeroEstudante, curso,
+    funcao: "Estudante",
     tipo: "colaborador",
     estado: "ativo",
     cor: CORES_AVATAR[db.utilizadores.length % CORES_AVATAR.length],
@@ -284,6 +319,47 @@ export async function registar({ nome, email, telefone, nascimento, palavra }) {
   guardar();
   return copia(novo);
 }
+
+// Nome, email e telefone já existem no backend; número de estudante e curso ainda não
+export async function atualizarPerfil({ nome, email, telefone, numeroEstudante, curso }) {
+  if (await usarApi()) {
+    const atual = await pedido("/utilizadores/eu");
+    await principal("/utilizadores/meu-perfil", { metodo: "PATCH", corpo: { nome, email, telefone } });
+    const academicoMudou = (numeroEstudante ?? "") !== (atual.numero_estudante ?? "") || (curso ?? "") !== (atual.curso ?? "");
+    if (academicoMudou) {
+      try {
+        await principal("/utilizadores/meu-perfil", { metodo: "PATCH", corpo: { numero_estudante: numeroEstudante, curso } });
+      } catch (erro) {
+        if (erro.status === 400 || erro.status === 404) {
+          throw new Error(`Nome, email e telefone guardados. O número de estudante e o curso: ${AINDA_NAO.toLowerCase()}`);
+        }
+        throw erro;
+      }
+    }
+    return pessoaDaApi(await pedido("/utilizadores/eu"));
+  }
+  const eu = db.utilizadores.find((u) => u.id === db.utilizadorAtualId);
+  if (db.utilizadores.some((u) => u.email === email && u.id !== eu.id)) throw new Error("Já existe uma conta com este email.");
+  Object.assign(eu, { nome, email, telefone, numeroEstudante, curso });
+  guardar();
+  return copia(eu);
+}
+
+export function enviarFotoPerfil(ficheiro) {
+  const formulario = new FormData();
+  formulario.append("foto", ficheiro);
+  return seExistir(() => principal("/utilizadores/meu-perfil/foto", { metodo: "POST", formulario }));
+}
+
+// Rotas combinadas com as Pessoas 1 e 2 (ver «a fazer no backend.md»)
+export const pedirRecuperacao = (email) =>
+  seExistir(() => principal("/autenticacao/recuperar", { metodo: "POST", corpo: { email } }));
+
+export const redefinirPalavraPasse = (token, password) =>
+  seExistir(() => principal("/autenticacao/redefinir", { metodo: "POST", corpo: { token, password } }));
+
+export const alterarPalavraPasse = (atual, nova) =>
+  seExistir(() => principal("/utilizadores/meu-perfil/palavra-passe", { metodo: "PATCH", corpo: { password_atual: atual, password_nova: nova } }));
 
 export function terminarSessao() {
   guardarSessao(null);
@@ -321,6 +397,10 @@ function projetoDaApi(p, tarefas, membros = []) {
     icone: ICONES_PROJETO[(p.id_projeto - 1) % ICONES_PROJETO.length],
     cor: "",
     gestorId: p.id_criador,
+    equipaId: p.id_equipa ?? null,
+    equipa: p.nome_equipa ?? null,
+    arquivado: Boolean(p.arquivado),
+    estadoBd: p.estado,
     membros,
     progresso: doProjeto.length ? Math.round((concluidas / doProjeto.length) * 100) : 0,
     tarefasPendentes: doProjeto.length - concluidas,
@@ -332,7 +412,61 @@ export async function getProjetos() {
     const [{ projetos }, tarefas] = await Promise.all([principal("/projetos"), getTarefas()]);
     return projetos.map((p) => projetoDaApi(p, tarefas));
   }
-  return copia(db.projetos.map(comProgresso));
+  return copia(db.projetos.map(comProgresso).map(projetoMock));
+}
+
+const projetoMock = (p) => ({ equipaId: 1, arquivado: false, ...p, equipa: db.equipas.find((e) => e.id === (p.equipaId ?? 1))?.nome ?? null });
+
+const ESTADO_PROJETO_BD = { em_andamento: "em_curso", planeamento: "planeado", concluido: "concluido" };
+
+// A ligação à equipa (id_equipa) ainda não existe no backend; por agora os membros da equipa
+// são adicionados ao projeto um a um, para o projeto ficar com o grupo certo
+export async function criarProjeto({ nome, descricao, inicio, fim, equipaId }) {
+  if (await usarPrincipal()) {
+    const r = await principal("/projetos", {
+      metodo: "POST",
+      corpo: { nome, descricao, data_inicio: inicio, data_fim: fim, id_equipa: equipaId },
+    });
+    const id = r.id_projeto ?? r.projeto?.id_projeto;
+    if (equipaId && id) {
+      const eu = lerSessao()?.id;
+      const { membros } = await principal(`/equipas/${equipaId}/membros`);
+      for (const m of membros.filter((x) => x.id_utilizador !== eu)) {
+        await principal(`/projetos/${id}/membros`, { metodo: "POST", corpo: { id_utilizador: m.id_utilizador, funcao: "Membro" } }).catch(() => {});
+      }
+    }
+    return { id, nome };
+  }
+  const membros = db.membrosEquipa?.[equipaId] ?? [db.utilizadorAtualId];
+  const projeto = {
+    id: proximoId(db.projetos), nome, descricao, objetivos: [], estado: "planeamento", inicio, fim,
+    icone: ICONES_PROJETO[db.projetos.length % ICONES_PROJETO.length], cor: "", gestorId: db.utilizadorAtualId,
+    membros: [...new Set([db.utilizadorAtualId, ...membros])], equipaId: Number(equipaId), arquivado: false,
+  };
+  db.projetos.push(projeto);
+  guardar();
+  return copia(projeto);
+}
+
+export async function editarProjeto(id, { nome, descricao, inicio, fim, estado }) {
+  if (await usarPrincipal()) {
+    return principal(`/projetos/${id}`, {
+      metodo: "PUT",
+      corpo: { nome, descricao, data_inicio: inicio, data_fim: fim, estado: ESTADO_PROJETO_BD[estado] ?? estado },
+    });
+  }
+  Object.assign(db.projetos.find((p) => p.id === Number(id)), { nome, descricao, inicio, fim, estado });
+  guardar();
+  return null;
+}
+
+export async function arquivarProjeto(id, arquivar = true) {
+  if (await usarPrincipal()) {
+    return seExistir(() => principal(`/projetos/${id}/arquivo`, { metodo: "PUT", corpo: { arquivado: arquivar } }));
+  }
+  db.projetos.find((p) => p.id === Number(id)).arquivado = arquivar;
+  guardar();
+  return null;
 }
 
 export async function getProjeto(id) {
@@ -345,7 +479,7 @@ export async function getProjeto(id) {
     return projetoDaApi(projeto, tarefas, membros.map((m) => m.id_utilizador));
   }
   const projeto = db.projetos.find((p) => p.id === Number(id));
-  return projeto ? copia(comProgresso(projeto)) : naoEncontrado("Projeto");
+  return projeto ? copia(projetoMock(comProgresso(projeto))) : naoEncontrado("Projeto");
 }
 
 // --- Tarefas ---------------------------------------------------------------
@@ -410,7 +544,7 @@ export async function criarTarefa(dados) {
   if (await usarPrincipal()) {
     const r = await principal(`/projetos/${dados.projetoId}/tarefas`, {
       metodo: "POST",
-      corpo: { titulo: dados.titulo, prioridade: dados.prioridade, prazo: dados.prazo },
+      corpo: { titulo: dados.titulo, descricao: dados.descricao, prioridade: dados.prioridade, prazo: dados.prazo },
     });
     const id = r.id_tarefa ?? r.tarefa?.id_tarefa;
     projetoDaTarefa.set(id, dados.projetoId);
@@ -435,7 +569,7 @@ export async function atualizarTarefa(id, alteracoes) {
       const { tarefa } = await principal(base);
       await principal(base, {
         metodo: "PUT",
-        corpo: { titulo: alteracoes.titulo, descricao: tarefa.descricao, prioridade: alteracoes.prioridade, data_inicio: tarefa.data_inicio, prazo: alteracoes.prazo },
+        corpo: { titulo: alteracoes.titulo, descricao: alteracoes.descricao ?? tarefa.descricao, prioridade: alteracoes.prioridade, data_inicio: tarefa.data_inicio, prazo: alteracoes.prazo },
       });
     }
     if (alteracoes.estado) {
@@ -498,6 +632,7 @@ export async function criarReuniao(dados) {
         tipo_reuniao: online ? "online" : "presencial",
         ...(online ? { link_reuniao: dados.local } : { localizacao: dados.local }),
         participantes: dados.participantes.filter((id) => id !== eu),
+        id_projeto: dados.projetoId,
       },
     });
     return reuniaoDaApi(r);
@@ -601,26 +736,96 @@ export async function enviarMensagem(conversaId, { texto = "", anexo = null }, c
   return copia(mensagem);
 }
 
-// --- Documentos (dados de exemplo) ----------------------------------------
+// --- Documentos ------------------------------------------------------------
+// Com o servidor: rotas combinadas em «a fazer no backend.md» (ficheiros guardados no volume partilhado
+// pelos dois servidores). Sem servidor: dados de exemplo; os ficheiros carregados ficam só em memória.
 
-export const getDocumentos = () =>
-  copia([...db.documentos].sort((a, b) => b.modificadoEm.localeCompare(a.modificadoEm)));
+const LIMITE_DOCUMENTO = 20 * 1024 * 1024;
+const ficheirosMock = new Map();
 
-export function carregarDocumento({ nome, tamanho, projetoId = null }) {
+const documentoDaApi = (d) => ({
+  id: d.id_documento,
+  nome: d.nome_ficheiro,
+  tamanho: d.tamanho_bytes,
+  tipo: d.tipo_mime ?? "",
+  projetoId: d.id_projeto ?? null,
+  donoId: d.id_autor,
+  autor: d.nome_autor ?? "",
+  modificadoEm: daBd(d.data_envio),
+});
+
+// null = o servidor ainda não tem documentos
+export async function getDocumentos() {
+  if (await usarApi()) {
+    const lista = await listaSeExistir(() => pedido("/documentos"));
+    return lista && lista.map(documentoDaApi);
+  }
+  return copia([...db.documentos].sort((a, b) => b.modificadoEm.localeCompare(a.modificadoEm)));
+}
+
+// aoProgresso(0..100) é chamado durante o envio
+export async function carregarDocumento({ ficheiro, projetoId = null }, aoProgresso = () => {}) {
+  if (ficheiro.size > LIMITE_DOCUMENTO) throw new Error(`«${ficheiro.name}» tem mais de 20 MB.`);
+  if (await usarApi()) {
+    const formulario = new FormData();
+    formulario.append("ficheiro", ficheiro);
+    if (projetoId) formulario.append("id_projeto", String(projetoId));
+    const sessao = lerSessao();
+    const resposta = await new Promise((resolver, rejeitar) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_URL}/documentos`);
+      if (sessao?.token) xhr.setRequestHeader("Authorization", `Bearer ${sessao.token}`);
+      xhr.upload.onprogress = (e) => e.lengthComputable && aoProgresso(Math.round((e.loaded / e.total) * 100));
+      xhr.onload = () => resolver({ status: xhr.status, json: (() => { try { return JSON.parse(xhr.responseText); } catch { return null; } })() });
+      xhr.onerror = () => rejeitar(new Error("A ligação ao servidor falhou durante o envio."));
+      xhr.send(formulario);
+    });
+    if (resposta.status === 404) throw new Error(AINDA_NAO);
+    if (resposta.status < 200 || resposta.status >= 300) {
+      throw new Error(resposta.json?.erro ?? resposta.json?.mensagem ?? `Erro ${resposta.status} ao enviar.`);
+    }
+    return documentoDaApi(resposta.json?.dados ?? resposta.json);
+  }
+  aoProgresso(100);
   const documento = {
     id: proximoId(db.documentos),
-    nome,
-    tamanho,
+    nome: ficheiro.name,
+    tamanho: ficheiro.size,
+    tipo: ficheiro.type,
     projetoId,
     modificadoEm: new Date().toISOString(),
     donoId: db.utilizadorAtualId,
   };
+  ficheirosMock.set(documento.id, ficheiro);
   db.documentos.push(documento);
   guardar();
   return copia(documento);
 }
 
-export function renomearDocumento(id, nome) {
+export async function descarregarDocumento(documento) {
+  let blob;
+  if (await usarApi()) {
+    const sessao = lerSessao();
+    const r = await fetch(`${API_URL}/documentos/${documento.id}/download`, {
+      headers: sessao?.token ? { Authorization: `Bearer ${sessao.token}` } : {},
+    });
+    if (r.status === 404) throw new Error("O ficheiro não foi encontrado no servidor.");
+    if (!r.ok) throw new Error(`Erro ${r.status} ao descarregar.`);
+    blob = await r.blob();
+  } else {
+    blob = ficheirosMock.get(documento.id);
+    if (!blob) throw new Error("Este documento de exemplo não tem ficheiro para descarregar.");
+  }
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: documento.nome });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function renomearDocumento(id, nome) {
+  if (await usarApi()) return documentoDaApi(await seExistir(() => pedido(`/documentos/${id}`, { metodo: "PATCH", corpo: { nome_ficheiro: nome } })));
   const documento = db.documentos.find((d) => d.id === id);
   if (!documento) return naoEncontrado("Documento");
   Object.assign(documento, { nome, modificadoEm: new Date().toISOString() });
@@ -628,10 +833,27 @@ export function renomearDocumento(id, nome) {
   return copia(documento);
 }
 
-export function apagarDocumento(id) {
+export async function apagarDocumento(id) {
+  if (await usarApi()) return seExistir(() => pedido(`/documentos/${id}`, { metodo: "DELETE" }));
   db.documentos = db.documentos.filter((d) => d.id !== id);
+  ficheirosMock.delete(id);
   guardar();
-  return Promise.resolve(null);
+  return null;
+}
+
+export async function descarregarAnexo(anexo) {
+  if (!anexo.id || !(await usarApi())) throw new Error("Este anexo de exemplo não tem ficheiro para descarregar.");
+  const sessao = lerSessao();
+  const r = await fetch(`${API_URL}/anexos/${anexo.id}/download`, {
+    headers: sessao?.token ? { Authorization: `Bearer ${sessao.token}` } : {},
+  });
+  if (!r.ok) throw new Error(r.status === 404 ? "O ficheiro já não existe no servidor." : `Erro ${r.status} ao descarregar.`);
+  const url = URL.createObjectURL(await r.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: anexo.nome });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // --- Notificações ---------------------------------------------------------
@@ -646,6 +868,8 @@ export async function getNotificacoes() {
       mensagem: n.mensagem,
       lida: Boolean(n.lida),
       criadaEm: daBd(n.data_criacao),
+      entidadeTipo: n.entidade_tipo,
+      entidadeId: n.entidade_id,
     }));
   }
   return copia([...db.notificacoes].sort((a, b) => b.criadaEm.localeCompare(a.criadaEm)));
@@ -726,6 +950,7 @@ export async function getEstadoSistema() {
 
 const CORES_EQUIPA = ["violeta", "rosa", "escuro"];
 
+// Responsável = quem criou a equipa; só o responsável (ou o administrador) gere membros e convites
 export async function getEquipas() {
   if (await usarPrincipal()) {
     const { equipas } = await principal("/equipas");
@@ -737,7 +962,10 @@ export async function getEquipas() {
     return equipas.map((e, i) => ({
       id: e.id_equipa,
       nome: e.nome,
-      papel: membros[i].membros.find((m) => m.id_utilizador === eu)?.funcao ?? "Membro",
+      descricao: e.descricao ?? "",
+      criadorId: e.id_criador,
+      responsavel: admin || e.id_criador === eu,
+      papel: e.id_criador === eu ? "Responsável" : membros[i].membros.find((m) => m.id_utilizador === eu)?.funcao ?? "Membro",
       membros: membros[i].total_membros,
       projetos: null,
       cor: CORES_EQUIPA[(e.id_equipa - 1) % CORES_EQUIPA.length],
@@ -745,21 +973,54 @@ export async function getEquipas() {
       minha: admin || membros[i].membros.some((m) => m.id_utilizador === eu),
     })).filter((e) => e.minha);
   }
-  return copia(db.equipas);
+  return copia(db.equipas.map((e) => ({
+    ...e,
+    criadorId: e.criadorId ?? (e.papel === "Gestora" ? db.utilizadorAtualId : 2),
+    responsavel: e.papel === "Gestora" || e.criadorId === db.utilizadorAtualId,
+    membros: membrosMock(e.id).length,
+  })));
+}
+
+function membrosMock(equipaId) {
+  db.membrosEquipa ??= {};
+  db.membrosEquipa[equipaId] ??= db.utilizadores.slice(0, 4).map((u) => u.id);
+  return db.membrosEquipa[equipaId];
 }
 
 export async function getMembrosEquipa(equipaId) {
   if (await usarPrincipal()) {
     const { membros } = await principal(`/equipas/${equipaId}/membros`);
-    return membros.map(pessoaDaApi);
+    return membros.map((m) => ({ ...pessoaDaApi(m), funcao: m.funcao || "Membro" }));
   }
-  return copia(db.utilizadores);
+  const ids = membrosMock(equipaId);
+  return copia(db.utilizadores.filter((u) => ids.includes(u.id)));
 }
 
-// O backend ainda não tem convites
-export async function getConvites() {
-  if (await usarPrincipal()) return [];
-  return copia(db.convites);
+export async function criarEquipa({ nome, descricao = "" }) {
+  if (await usarPrincipal()) {
+    await principal("/equipas", { metodo: "POST", corpo: { nome, descricao } });
+    return { nome };
+  }
+  const equipa = { id: proximoId(db.equipas), nome, descricao, papel: "Gestora", criadorId: db.utilizadorAtualId, projetos: 0, cor: "violeta" };
+  db.equipas.push(equipa);
+  db.membrosEquipa ??= {};
+  db.membrosEquipa[equipa.id] = [db.utilizadorAtualId];
+  guardar();
+  return copia(equipa);
+}
+
+export async function editarEquipa(id, { nome, descricao }) {
+  if (await usarPrincipal()) return principal(`/equipas/${id}`, { metodo: "PUT", corpo: { nome, descricao } });
+  Object.assign(db.equipas.find((e) => e.id === id), { nome, descricao });
+  guardar();
+  return null;
+}
+
+export async function removerMembroEquipa(equipaId, utilizadorId) {
+  if (await usarPrincipal()) return principal(`/equipas/${equipaId}/membros/${utilizadorId}`, { metodo: "DELETE" });
+  db.membrosEquipa[equipaId] = membrosMock(equipaId).filter((id) => id !== utilizadorId);
+  guardar();
+  return null;
 }
 
 // Marca a equipa como "última utilizada"
@@ -774,93 +1035,75 @@ export async function escolherEquipa(id) {
   return null;
 }
 
-export async function criarEquipa({ nome }) {
-  if (await usarPrincipal()) {
-    await principal("/equipas", { metodo: "POST", corpo: { nome: nome || "Nova equipa" } });
-    return { nome: nome || "Nova equipa" };
+// Convites: rotas combinadas (ver «a fazer no backend.md»). Listas indisponíveis devolvem null.
+async function listaSeExistir(acao) {
+  try {
+    return await seExistir(acao);
+  } catch (erro) {
+    if (erro.message === AINDA_NAO) return null;
+    throw erro;
   }
-  const equipa = { id: proximoId(db.equipas), nome: nome || "Nova equipa", papel: "Gestora", membros: 1, projetos: 0, cor: "violeta" };
-  db.equipas.push(equipa);
-  guardar();
-  return copia(equipa);
 }
 
-export function responderConvite(id, aceitar) {
+const conviteDaApi = (c) => ({
+  id: c.id_convite,
+  equipaId: c.id_equipa,
+  equipa: c.nome_equipa,
+  convidadoPor: c.nome_convidante,
+  email: c.email,
+  estado: c.estado,
+  criadoEm: daBd(c.data_criacao),
+});
+
+export async function getConvites() {
+  if (await usarApi()) {
+    const lista = await listaSeExistir(() => pedido("/convites"));
+    return lista && lista.map(conviteDaApi);
+  }
+  return copia(db.convites);
+}
+
+export async function getConvitesEnviados(equipaId) {
+  if (await usarApi()) {
+    const lista = await listaSeExistir(() => principal(`/equipas/${equipaId}/convites`));
+    return lista && lista.map(conviteDaApi);
+  }
+  return copia((db.convitesEnviados ?? []).filter((c) => c.equipaId === equipaId));
+}
+
+export async function convidarParaEquipa(equipaId, email) {
+  if (await usarApi()) return seExistir(() => principal(`/equipas/${equipaId}/convites`, { metodo: "POST", corpo: { email } }));
+  db.convitesEnviados ??= [];
+  if (db.convitesEnviados.some((c) => c.equipaId === equipaId && c.email === email)) throw new Error("Esta pessoa já tem um convite pendente.");
+  db.convitesEnviados.push({ id: proximoId(db.convitesEnviados), equipaId, email, estado: "pendente", criadoEm: new Date().toISOString() });
+  guardar();
+  return null;
+}
+
+export async function cancelarConvite(id) {
+  if (await usarApi()) return seExistir(() => pedido(`/convites/${id}`, { metodo: "DELETE" }));
+  db.convitesEnviados = (db.convitesEnviados ?? []).filter((c) => c.id !== id);
+  guardar();
+  return null;
+}
+
+export async function responderConvite(id, aceitar) {
+  if (await usarApi()) {
+    return seExistir(() => pedido(`/convites/${id}`, { metodo: "PATCH", corpo: { estado: aceitar ? "aceite" : "recusado" } }));
+  }
   const convite = db.convites.find((c) => c.id === id);
   if (!convite) return naoEncontrado("Convite");
   db.convites = db.convites.filter((c) => c.id !== id);
   if (aceitar) {
-    db.equipas.push({ id: proximoId(db.equipas), nome: convite.equipa, papel: "Membro", membros: 1, projetos: 0, cor: "rosa" });
+    db.equipas.push({ id: proximoId(db.equipas), nome: convite.equipa, papel: "Membro", criadorId: 2, projetos: 0, cor: "rosa" });
   }
   guardar();
-  return Promise.resolve(null);
-}
-
-// Com os dados de exemplo qualquer código junta a uma equipa de exemplo; com o backend não faz nada
-export async function entrarComConvite() {
-  if (await usarPrincipal()) return null;
-  const equipa = { id: proximoId(db.equipas), nome: "Equipa Convidada", papel: "Membro", membros: 2, projetos: 0, cor: "rosa" };
-  db.equipas.push(equipa);
-  guardar();
-  return copia(equipa);
-}
-
-// --- Turnos ----------------------------------------------------------------
-
-export async function getTurnos() {
-  if (await usarPrincipal()) {
-    const { turnos } = await principal("/turnos");
-    const colaboradores = await Promise.all(turnos.map((t) => principal(`/turnos/${t.id_turno}/colaboradores`)));
-    return turnos
-      .map((t, i) => ({
-        id: t.id_turno,
-        nome: t.nome,
-        data: t.data_turno.slice(0, 10),
-        inicio: t.hora_inicio.slice(0, 5),
-        fim: t.hora_fim.slice(0, 5),
-        colaboradores: colaboradores[i].colaboradores.map((c) => c.id_utilizador),
-      }))
-      .sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
-  }
-  return copia([...db.turnos].sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio)));
-}
-
-const ESTADOS_PEDIDO = { pendente: "Pendente", aceite: "Aceite", recusado: "Recusado", aprovado: "Aprovado", rejeitado: "Rejeitado", cancelado: "Cancelado" };
-
-export async function getPedidosTroca() {
-  if (await usarPrincipal()) {
-    const pedidos = await principal("/pedidos-troca-turno/meus-pedidos");
-    return pedidos.map((p) => ({
-      id: p.id_pedido ?? p.id_pedido_troca ?? p.id,
-      turnoId: p.id_turno_solicitante,
-      paraTurnoId: p.id_turno_destinatario,
-      com: p.nome_destinatario,
-      motivo: p.motivo,
-      estado: ESTADOS_PEDIDO[p.estado] ?? p.estado,
-    }));
-  }
-  return copia(db.pedidosTroca.map((p) => ({ ...p, estado: ESTADOS_PEDIDO[p.estado] ?? p.estado })));
-}
-
-// paraTurnoId e comId: o turno do colega e o colega com quem se quer trocar
-export async function pedirTrocaTurno({ turnoId, paraTurnoId, comId, motivo }) {
-  if (await usarPrincipal()) {
-    return principal("/pedidos-troca-turno", {
-      metodo: "POST",
-      corpo: { id_turno_solicitante: turnoId, id_turno_destinatario: paraTurnoId, id_destinatario: comId, motivo },
-    });
-  }
-  const pedidoTroca = { id: proximoId(db.pedidosTroca), turnoId, paraTurnoId, comId, motivo, estado: "pendente", autorId: db.utilizadorAtualId };
-  db.pedidosTroca.push(pedidoTroca);
-  guardar();
-  return copia(pedidoTroca);
+  return null;
 }
 
 // ==========================================================================
 // Funcionalidades só com backend: sem ele as listas vêm vazias
 // ==========================================================================
-
-const apenasData = (texto) => (texto ? texto.slice(0, 10) : null);
 
 // --- Canais de equipa ------------------------------------------------------
 
@@ -961,7 +1204,7 @@ export async function getLembretes() {
 // --- Eventos do calendário -------------------------------------------------
 
 export async function getEventos(de, ate) {
-  if (!(await usarPrincipal())) return [];
+  if (!(await usarPrincipal())) return copia(db.eventos ?? []);
   const { calendario } = await principal(`/calendario?data_inicio=${de}&data_fim=${ate}`);
   return calendario.filter((e) => e.origem === "evento").map((e) => ({
     id: e.id,
@@ -973,74 +1216,45 @@ export async function getEventos(de, ate) {
   }));
 }
 
-export function criarEvento({ titulo, descricao, inicio, fim, tipo }) {
-  return principal("/calendario/eventos", {
-    metodo: "POST",
-    corpo: { titulo, descricao, data_inicio: paraBd(inicio), data_fim: paraBd(fim), tipo_evento: tipo },
-  });
+const eventoParaBd = ({ titulo, descricao, inicio, fim, tipo }) =>
+  ({ titulo, descricao, data_inicio: paraBd(inicio), data_fim: paraBd(fim), tipo_evento: tipo });
+
+export async function criarEvento(dados) {
+  if (await usarPrincipal()) return principal("/calendario/eventos", { metodo: "POST", corpo: eventoParaBd(dados) });
+  db.eventos ??= [];
+  db.eventos.push({ ...dados, id: proximoId(db.eventos) });
+  guardar();
+  return null;
 }
 
-export const apagarEvento = (id) => principal(`/calendario/eventos/${id}`, { metodo: "DELETE" });
-
-// --- Pedidos de ausência ---------------------------------------------------
-
-const ausenciaDaApi = (p) => ({
-  id: p.id_pedido,
-  pessoaId: p.id_utilizador,
-  pessoa: p.nome_utilizador,
-  tipo: p.tipo_ausencia,
-  inicio: apenasData(p.data_inicio),
-  fim: apenasData(p.data_fim),
-  motivo: p.motivo ?? "",
-  estado: p.estado,
-});
-
-export async function getAusencias() {
-  if (!(await usarPrincipal())) return [];
-  return (await principal("/pedidos-ausencia/meus")).pedidos.map(ausenciaDaApi);
+export async function editarEvento(id, dados) {
+  if (await usarPrincipal()) return principal(`/calendario/eventos/${id}`, { metodo: "PUT", corpo: eventoParaBd(dados) });
+  Object.assign(db.eventos.find((e) => e.id === id), dados);
+  guardar();
+  return null;
 }
 
-// Pedidos de toda a gente, para quem aprova (admin)
-export async function getAusenciasParaAprovar() {
-  if (!(await usarPrincipal())) return [];
-  return (await principal("/pedidos-ausencia")).pedidos.map(ausenciaDaApi).filter((p) => p.estado === "pendente");
-}
-
-export function pedirAusencia({ tipo, inicio, fim, motivo }) {
-  return principal("/pedidos-ausencia", { metodo: "POST", corpo: { tipo_ausencia: tipo, data_inicio: inicio, data_fim: fim, motivo } });
-}
-
-export const cancelarAusencia = (id) => principal(`/pedidos-ausencia/${id}/cancelar`, { metodo: "PUT" });
-export const decidirAusencia = (id, estado) => principal(`/pedidos-ausencia/${id}/decisao`, { metodo: "PUT", corpo: { estado } });
-
-// --- Turnos: criar e gerar escala (admin) ----------------------------------
-
-export function criarTurno({ nome, data, inicio, fim, vagas }) {
-  return principal("/turnos", {
-    metodo: "POST",
-    corpo: { nome, data_turno: data, hora_inicio: inicio, hora_fim: fim, numero_colaboradores: vagas },
-  });
-}
-
-// dias: ["segunda", "terca", ...]; a mesma hora em todos os dias escolhidos
-export function definirDisponibilidade(pessoaId, dias, inicio, fim) {
-  return principal(`/turnos/disponibilidade/${pessoaId}`, {
-    metodo: "PUT",
-    corpo: { disponibilidades: dias.map((dia) => ({ dia_semana: dia, hora_inicio: inicio, hora_fim: fim })) },
-  });
-}
-
-// A IA de turnos distribui as pessoas pelos turnos ainda sem ninguém
-export function gerarEscala({ inicio, fim }) {
-  return principal("/turnos/gerar-escala", { metodo: "POST", corpo: { data_inicio: inicio, data_fim: fim } });
+export async function apagarEvento(id) {
+  if (await usarPrincipal()) return principal(`/calendario/eventos/${id}`, { metodo: "DELETE" });
+  db.eventos = db.eventos.filter((e) => e.id !== id);
+  guardar();
+  return null;
 }
 
 // --- Checklists das tarefas ------------------------------------------------
 
 const rotaChecklists = (tarefaId) => `/projetos/${projetoDaTarefa.get(tarefaId)}/tarefas/${tarefaId}/checklists`;
 
+// Sem servidor as checklists ficam nos dados de exemplo: { tarefaId: [{ id, titulo, itens: [...] }] }
+const checklistsMock = (tarefaId) => {
+  db.checklists ??= {};
+  db.checklists[tarefaId] ??= [];
+  return db.checklists[tarefaId];
+};
+
 export async function getChecklists(tarefaId) {
-  if (!(await usarPrincipal()) || !projetoDaTarefa.has(tarefaId)) return [];
+  if (!(await usarPrincipal())) return copia(checklistsMock(tarefaId));
+  if (!projetoDaTarefa.has(tarefaId)) return [];
   const { checklists } = await principal(rotaChecklists(tarefaId));
   return Promise.all(checklists.map(async (c) => {
     const { itens } = await principal(`${rotaChecklists(tarefaId)}/${c.id_checklist}/itens`);
@@ -1053,14 +1267,32 @@ export async function getChecklists(tarefaId) {
 }
 
 export async function criarChecklist(tarefaId, titulo) {
+  if (!(await usarPrincipal())) {
+    const lista = checklistsMock(tarefaId);
+    lista.push({ id: proximoId(Object.values(db.checklists).flat()), titulo, itens: [] });
+    guardar();
+    return null;
+  }
   return principal(rotaChecklists(tarefaId), { metodo: "POST", corpo: { titulo } });
 }
 
 export async function criarItemChecklist(tarefaId, checklistId, texto) {
+  if (!(await usarPrincipal())) {
+    const c = checklistsMock(tarefaId).find((x) => x.id === Number(checklistId));
+    c.itens.push({ id: proximoId(c.itens), texto, feito: false });
+    guardar();
+    return null;
+  }
   return principal(`${rotaChecklists(tarefaId)}/${checklistId}/itens`, { metodo: "POST", corpo: { descricao: texto } });
 }
 
 export async function marcarItemChecklist(tarefaId, checklistId, itemId, feito) {
+  if (!(await usarPrincipal())) {
+    const c = checklistsMock(tarefaId).find((x) => x.id === Number(checklistId));
+    c.itens.find((i) => i.id === Number(itemId)).feito = feito;
+    guardar();
+    return null;
+  }
   return principal(`${rotaChecklists(tarefaId)}/${checklistId}/itens/${itemId}/estado`, {
     metodo: "PUT",
     corpo: { estado: feito ? "feito" : "por_fazer" },
@@ -1083,7 +1315,60 @@ export async function getHistorico() {
 
 // --- Reuniões: estado, resumo e decisões -----------------------------------
 
-export const alterarEstadoReuniao = (id, estado) => pedido(`/reunioes/${id}/estado`, { metodo: "PATCH", corpo: { estado } });
+export async function alterarEstadoReuniao(id, estado) {
+  if (await usarApi()) return pedido(`/reunioes/${id}/estado`, { metodo: "PATCH", corpo: { estado } });
+  const r = db.reunioes.find((x) => x.id === id);
+  r.estado = estado;
+  if (estado === "cancelada") db.reunioes = db.reunioes.filter((x) => x.id !== id);
+  guardar();
+  return null;
+}
+
+// Participantes novos são convidados; os que saíram da lista são retirados
+export async function editarReuniao(id, dados, participantesAntes = []) {
+  if (await usarApi()) {
+    const online = /^https?:\/\//.test(dados.local);
+    await pedido(`/reunioes/${id}`, {
+      metodo: "PATCH",
+      corpo: {
+        titulo: dados.titulo,
+        descricao: dados.descricao,
+        data_inicio: paraBd(dados.inicio),
+        data_fim: paraBd(dados.fim),
+        tipo_reuniao: online ? "online" : "presencial",
+        ...(online ? { link_reuniao: dados.local } : { localizacao: dados.local }),
+      },
+    });
+    const eu = lerSessao()?.id;
+    const novos = dados.participantes.filter((x) => !participantesAntes.includes(x) && x !== eu);
+    if (novos.length) await pedido(`/reunioes/${id}/participantes`, { metodo: "POST", corpo: { participantes: novos } });
+    for (const saiu of participantesAntes.filter((x) => !dados.participantes.includes(x) && x !== eu)) {
+      await pedido(`/reunioes/${id}/participantes/${saiu}`, { metodo: "DELETE" });
+    }
+    return { ...dados, id };
+  }
+  Object.assign(db.reunioes.find((r) => r.id === id), dados);
+  guardar();
+  return { ...dados, id };
+}
+
+// IA (CSP): horários em que todos os participantes estão livres
+export async function sugerirHorarios({ participantes, duracaoMin, de, ate }) {
+  if (!(await usarApi())) throw new Error("As sugestões de horário precisam do servidor ligado.");
+  const eu = lerSessao()?.id;
+  return pedido("/reunioes/horarios-sugeridos", {
+    metodo: "POST",
+    corpo: {
+      participantes: participantes.filter((x) => x !== eu),
+      duracao_min: duracaoMin,
+      janela_inicio: `${de} 08:00:00`,
+      janela_fim: `${ate} 20:00:00`,
+      passo_min: 30,
+      max_alternativas: 3,
+      dias_uteis: true,
+    },
+  });
+}
 
 const decisaoDaApi = (d) => ({
   id: d.id_decisao,
@@ -1131,4 +1416,33 @@ export async function gerarSugestoes(projetoId) {
 
 export function responderSugestao({ id, organizacao }, estado) {
   return pedido(`/ia/${organizacao ? "sugestoes-organizacao" : "sugestoes"}/${id}`, { metodo: "PATCH", corpo: { estado } });
+}
+
+// --- Estado da arquitetura (só administração) ------------------------------
+
+// Pergunta ao contentor monitor (através do balanceador do backend) o estado de cada peça
+export async function getMonitor() {
+  await escolherServidor();
+  const sessao = lerSessao();
+  const r = await fetch(`${API_PRINCIPAL}/monitor/estado`, {
+    headers: sessao?.token ? { Authorization: `Bearer ${sessao.token}` } : {},
+    signal: AbortSignal.timeout(5000),
+  });
+  if (r.status === 401) throw new Error("Só um administrador com sessão iniciada pode ver o estado.");
+  if (!r.ok) throw new Error("O monitor não respondeu.");
+  return r.json();
+}
+
+// Que servidor e que frontend estão a responder a este browser (cabeçalhos dos balanceadores)
+export async function getQuemResponde() {
+  await escolherServidor();
+  const [api, pagina] = await Promise.all([
+    fetch(`${API_URL}/health`, { cache: "no-store" }).catch(() => null),
+    fetch(location.href, { method: "HEAD", cache: "no-store" }).catch(() => null),
+  ]);
+  const ultimo = (valor) => (valor ? valor.split(",").at(-1).trim().split(":")[0] : null);
+  return {
+    servidor: ultimo(api?.headers.get("X-Servidor")),
+    frontend: ultimo(pagina?.headers.get("X-Frontend")),
+  };
 }

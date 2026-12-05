@@ -25,20 +25,57 @@
       <header class="cabecalho-pagina">
         <h1 class="titulo-pagina">Assistente IA</h1>
       </header>
+      <p class="assistente__intro">
+        Tira dúvidas sobre os teus projetos, tarefas, prazos e reuniões. O assistente só vê os dados a que tens acesso.
+      </p>
 
-      <section class="cartao assistente" aria-label="Conversa com o assistente">
-        <ol class="assistente__mensagens" data-mensagens aria-live="polite"></ol>
-        <div class="assistente__sugestoes" data-sugestoes>
-          <button class="sugestao" type="button">Quais são as minhas próximas reuniões?</button>
-          <button class="sugestao" type="button">Que decisões foram tomadas nas reuniões?</button>
-          <button class="sugestao" type="button">O que devo fazer a seguir?</button>
-        </div>
-        <form class="assistente__form" data-form>
-          <label class="sr-only" for="pergunta">Pergunta</label>
-          <input id="pergunta" name="pergunta" type="text" maxlength="4000" placeholder="Escreve uma pergunta..." autocomplete="off">
-          <button class="botao botao--compacto" type="submit">Enviar</button>
-        </form>
-      </section>
+      <div class="assistente-grelha">
+        <section class="cartao assistente" aria-label="Conversa com o assistente">
+          <div class="assistente__contexto">
+            <label for="contexto-projeto">Contexto</label>
+            <select class="filtro filtro--pequeno" id="contexto-projeto" data-contexto>
+              <option value="">Todos os meus projetos</option>
+            </select>
+          </div>
+          <ol class="assistente__mensagens" data-mensagens aria-live="polite"></ol>
+          <div class="assistente__sugestoes" data-sugestoes>
+            <button class="sugestao" type="button">Que tarefas tenho atrasadas?</button>
+            <button class="sugestao" type="button">Quando é a próxima entrega?</button>
+            <button class="sugestao" type="button">Quais são as minhas próximas reuniões?</button>
+            <button class="sugestao" type="button">Que decisões foram tomadas nas reuniões?</button>
+            <button class="sugestao" type="button">O que devo fazer a seguir?</button>
+          </div>
+          <form class="assistente__form" data-form>
+            <label class="sr-only" for="pergunta">Pergunta</label>
+            <input id="pergunta" name="pergunta" type="text" maxlength="4000" placeholder="Escreve uma pergunta..." autocomplete="off">
+            <button class="botao botao--compacto" type="submit">Enviar</button>
+          </form>
+        </section>
+
+        <aside class="cartao ia-ferramentas" aria-labelledby="ia-ferramentas-titulo">
+          <h2 class="ia-ferramentas__titulo" id="ia-ferramentas-titulo">Outras ferramentas de IA</h2>
+          <ul>
+            <li>
+              <a href="reunioes.html?agendar=1">
+                <strong>Horário livre para todos</strong>
+                <span>Ao agendar uma reunião, a IA procura um horário em que todo o grupo está livre (problema de satisfação de restrições).</span>
+              </a>
+            </li>
+            <li>
+              <a href="reunioes.html">
+                <strong>Resumo de reuniões</strong>
+                <span>A partir das notas de uma reunião, gera o resumo e as decisões tomadas.</span>
+              </a>
+            </li>
+            <li>
+              <a href="projetos.html">
+                <strong>Sugestões para o projeto</strong>
+                <span>No separador «Sugestões IA» de cada projeto, propõe prioridades e prazos para as tarefas.</span>
+              </a>
+            </li>
+          </ul>
+        </aside>
+      </div>
     </main>
   </div>
 

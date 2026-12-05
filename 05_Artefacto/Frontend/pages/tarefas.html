@@ -51,7 +51,17 @@
           <option value="media">Prioridade: Média</option>
           <option value="baixa">Prioridade: Baixa</option>
         </select>
+        <label class="sr-only" for="filtro-estado">Filtrar por estado</label>
+        <select class="filtro" id="filtro-estado" data-filtro="estado">
+          <option value="">Estado: Todos</option>
+          <option value="por_fazer">Estado: Por fazer</option>
+          <option value="em_progresso">Estado: Em progresso</option>
+          <option value="concluida">Estado: Concluída</option>
+          <option value="atrasada">Só atrasadas</option>
+        </select>
       </div>
+
+      <section class="progresso-projetos" aria-label="Progresso por projeto" data-progresso-projetos></section>
 
       <div class="quadro">
         <section class="coluna" data-estado="por_fazer" aria-labelledby="coluna-por-fazer">
@@ -63,7 +73,7 @@
           <ul class="coluna__lista" data-lista></ul>
         </section>
         <section class="coluna coluna--concluida" data-estado="concluida" aria-labelledby="coluna-concluidas">
-          <h2 class="coluna__titulo" id="coluna-concluidas">Concluídas <span data-contagem></span></h2>
+          <h2 class="coluna__titulo" id="coluna-concluidas">Concluída <span data-contagem></span></h2>
           <ul class="coluna__lista" data-lista></ul>
         </section>
       </div>
@@ -78,6 +88,11 @@
         <label for="tarefa-titulo">Título *</label>
         <input id="tarefa-titulo" name="titulo" type="text" maxlength="120" aria-describedby="erro-tarefa-titulo">
         <p class="campo__erro" id="erro-tarefa-titulo"></p>
+      </div>
+
+      <div class="campo formulario__total">
+        <label for="tarefa-descricao">Descrição</label>
+        <textarea id="tarefa-descricao" name="descricao" rows="3" maxlength="2000"></textarea>
       </div>
 
       <div class="campo">

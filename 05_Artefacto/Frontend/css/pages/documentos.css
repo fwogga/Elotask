@@ -140,3 +140,47 @@
     min-width: 820px;
   }
 }
+
+.documento__abrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.documento__abrir:hover,
+.documento__abrir:focus-visible {
+  color: var(--cor-primaria);
+  text-decoration: underline;
+}
+
+.filtros--documentos {
+  margin: var(--esp-4) 0;
+}
+
+.envio .progresso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.envio .progresso__trilho {
+  flex: 1;
+}
+
+[data-indisponivel] {
+  margin-top: var(--esp-4);
+}
+
+@media (max-width: 760px) {
+  .tabela-documentos {
+    overflow-x: auto;
+  }
+
+  .tabela-documentos table {
+    min-width: 720px;
+  }
+}

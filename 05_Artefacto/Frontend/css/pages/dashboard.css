@@ -162,3 +162,88 @@
     display: none;
   }
 }
+
+/* --- Atalhos -------------------------------------------------------------- */
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin-top: var(--esp-5);
+}
+
+.atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 10px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--fundo-superficie);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  color: var(--texto-titulo);
+}
+
+.atalho:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+.estatisticas {
+  margin-top: var(--esp-6);
+}
+
+.estatistica--alerta .estatistica__valor {
+  color: var(--estado-erro);
+}
+
+.tarefa--atrasada .tarefa__prazo {
+  color: var(--estado-erro);
+  font-weight: var(--peso-semibold);
+}
+
+/* --- Notificações recentes -------------------------------------------------- */
+
+.notificacao {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 6px;
+}
+
+a.notificacao:hover .notificacao__titulo {
+  color: var(--cor-primaria);
+}
+
+.notificacao__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: var(--peso-semibold);
+}
+
+.notificacao__mensagem,
+.notificacao__quando {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.ponto-novo {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+}
+
+@media (max-width: 600px) {
+  .atalhos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .atalho {
+    flex-shrink: 0;
+  }
+}

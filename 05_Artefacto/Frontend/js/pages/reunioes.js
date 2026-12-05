@@ -4,13 +4,14 @@ import {
   getUtilizadores,
   getUtilizadorAtual,
   criarReuniao,
-  usarApi,
+  editarReuniao,
+  sugerirHorarios,
   alterarEstadoReuniao,
   getResumos,
   gerarResumo,
   validarDecisao,
 } from "../api/client.js";
-import { esc, intervalo, dataCurta, hora, chaveDia, avatar, porId, aviso } from "../comum.js";
+import { esc, intervalo, dataCurta, hora, chaveDia, avatar, porId, aviso, confirmar, carregando, diaRelativo } from "../comum.js";
 
 const MAX_AVATARES = 3;
 const lista = document.querySelector("[data-lista]");
@@ -20,7 +21,8 @@ const escolhidos = document.querySelector("[data-escolhidos]");
 const adicionar = document.querySelector("[data-adicionar]");
 
 const dados = { reunioes: [], projetos: new Map(), pessoas: new Map(), eu: null };
-const estado = { separador: "proximas", participantes: [] };
+const estado = { separador: "proximas", participantes: [], editarId: null };
+const ATUALIZAR_MS = 30000;
 
 // --- Lista de reuniões ----------------------------------------------------
 
@@ -169,13 +171,25 @@ function validar() {
   return !erros.length;
 }
 
-function abrirFormulario(projetoId = "") {
+// Sem reunião: agendar uma nova; com reunião: editá-la
+function abrirFormulario(projetoId = "", reuniao = null) {
   form.reset();
   limparErros();
-  estado.participantes = [dados.eu.id];
-  form.projetoId.value = projetoId;
-  form.data.value = chaveDia(new Date());
+  estado.editarId = reuniao?.id ?? null;
+  document.getElementById("agendar-titulo").textContent = reuniao ? "Editar reunião" : "Agendar reunião";
+  form.querySelector("[type=submit]").textContent = reuniao ? "Guardar alterações" : "Agendar reunião";
+  document.querySelector("[data-sugestoes-horario]").innerHTML = "";
+  estado.participantes = reuniao ? [...new Set([dados.eu.id, ...reuniao.participantes])] : [dados.eu.id];
+  form.projetoId.value = reuniao ? reuniao.projetoId ?? "todos" : projetoId;
+  form.data.value = reuniao ? chaveDia(reuniao.inicio) : chaveDia(new Date());
   form.data.min = chaveDia(new Date());
+  if (reuniao) {
+    form.titulo.value = reuniao.titulo;
+    form.inicio.value = hora(reuniao.inicio);
+    form.fim.value = hora(reuniao.fim);
+    form.local.value = reuniao.local;
+    form.descricao.value = reuniao.descricao;
+  }
   renderParticipantes();
   atualizarDuracao();
   dialogo.showModal();
@@ -186,7 +200,7 @@ async function agendar(e) {
   e.preventDefault();
   if (!validar()) return;
   const data = form.data.value;
-  const reuniao = await criarReuniao({
+  const campos = {
     titulo: form.titulo.value.trim(),
     projetoId: form.projetoId.value === "todos" ? null : Number(form.projetoId.value),
     inicio: new Date(`${data}T${form.inicio.value}`).toISOString(),
@@ -194,12 +208,26 @@ async function agendar(e) {
     local: form.local.value.trim(),
     descricao: form.descricao.value.trim(),
     participantes: estado.participantes,
-  });
-  dados.reunioes.push(reuniao);
-  dados.reunioes.sort((a, b) => a.inicio.localeCompare(b.inicio));
-  dialogo.close();
-  document.getElementById("tab-proximas").click();
-  aviso("Reunião agendada. Os convites foram enviados.");
+  };
+  const botao = form.querySelector("[type=submit]");
+  botao.disabled = true;
+  try {
+    if (estado.editarId) {
+      const antes = dados.reunioes.find((r) => r.id === estado.editarId);
+      Object.assign(antes, await editarReuniao(estado.editarId, campos, antes.participantes));
+      aviso("Reunião atualizada. Os participantes foram avisados.");
+    } else {
+      dados.reunioes.push(await criarReuniao(campos));
+      aviso("Reunião agendada. Os convites foram enviados.");
+    }
+    dados.reunioes.sort((a, b) => a.inicio.localeCompare(b.inicio));
+    dialogo.close();
+    document.getElementById("tab-proximas").click();
+  } catch (erro) {
+    aviso(`Não foi possível guardar: ${erro.message}`);
+  } finally {
+    botao.disabled = false;
+  }
 }
 
 function ligarFormulario() {
@@ -231,6 +259,50 @@ function ligarFormulario() {
   });
   form.inicio.addEventListener("change", atualizarDuracao);
   form.fim.addEventListener("change", atualizarDuracao);
+  document.querySelector("[data-sugerir]").addEventListener("click", sugerir);
+  document.querySelector("[data-sugestoes-horario]").addEventListener("click", (e) => {
+    const escolha = e.target.closest("[data-horario]");
+    if (!escolha) return;
+    const [inicio, fim] = escolha.dataset.horario.split("|");
+    form.data.value = inicio.slice(0, 10);
+    form.inicio.value = inicio.slice(11, 16);
+    form.fim.value = fim.slice(11, 16);
+    atualizarDuracao();
+    aviso("Horário escolhido.");
+  });
+}
+
+// IA: pede ao servidor (CSP) os horários em que todos os participantes estão livres
+async function sugerir() {
+  const caixa = document.querySelector("[data-sugestoes-horario]");
+  const [h1, m1] = form.inicio.value.split(":").map(Number);
+  const [h2, m2] = form.fim.value.split(":").map(Number);
+  const duracaoMin = h2 * 60 + m2 - (h1 * 60 + m1);
+  if (estado.participantes.length < 2) {
+    caixa.innerHTML = '<p class="campo__erro">Adicione primeiro os participantes.</p>';
+    return;
+  }
+  if (!(duracaoMin >= 15)) {
+    caixa.innerHTML = '<p class="campo__erro">Escolha primeiro as horas de início e fim (pelo menos 15 minutos).</p>';
+    return;
+  }
+  caixa.innerHTML = carregando("A procurar horários livres…");
+  const de = new Date();
+  const ate = new Date();
+  ate.setDate(ate.getDate() + 9);
+  try {
+    const r = await sugerirHorarios({ participantes: estado.participantes, duracaoMin, de: chaveDia(de), ate: chaveDia(ate) });
+    caixa.innerHTML = r.alternativas?.length
+      ? `<p class="sugerir-horario__titulo">Horários em que todos estão livres:</p>
+         <div class="sugerir-horario__opcoes">${r.alternativas.map((h) => `
+           <button class="filtro-chip" type="button" data-horario="${esc(h.inicio)}|${esc(h.fim)}">
+             ${diaRelativo(h.inicio)} · ${h.inicio.slice(11, 16)}–${h.fim.slice(11, 16)}
+           </button>`).join("")}</div>`
+      : `<p class="sugerir-horario__ajuda">Não há nenhum horário livre para todos. ${esc(r.motivo ?? "")}</p>`;
+  } catch (erro) {
+    const limite = /muitos pedidos|limite|429/i.test(erro.message);
+    caixa.innerHTML = `<p class="campo__erro">${limite ? "Demasiados pedidos à IA. Espere um pouco e tente outra vez." : esc(erro.message)}</p>`;
+  }
 }
 
 // --- Detalhe: estado, videochamada, resumo e decisões (só com o backend) ----
@@ -239,17 +311,29 @@ const ESTADOS_REUNIAO = { agendada: "Agendada", em_curso: "Em curso", concluida:
 const ESTADOS_DECISAO = { pendente: "aviso", confirmada: "sucesso", rejeitada: "erro" };
 
 async function htmlDetalhe(r) {
+  r.estado ??= "agendada";
   const organizador = r.organizadorId === dados.eu.id;
   const ativa = ["agendada", "em_curso"].includes(r.estado);
   const { resumos, decisoes } = await getResumos(r.id);
 
+  const online = /^https?:\/\//.test(r.local);
+  const pessoas = r.participantes.map((id) => dados.pessoas.get(id)).filter(Boolean);
+  const projeto = r.projetoId ? dados.projetos.get(r.projetoId) : null;
+
   return `
     <h2 class="dialogo__titulo">${esc(r.titulo)}</h2>
-    <p class="nota">${quando(r)} · ${ESTADOS_REUNIAO[r.estado] ?? ""}</p>
+    <p class="nota">${quando(r)} · ${ESTADOS_REUNIAO[r.estado] ?? "Agendada"}</p>
+    ${r.local ? `<p class="nota">${online ? "Online" : "Local"}: ${esc(r.local)}</p>` : ""}
+    ${projeto ? `<p class="nota">Projeto: <a class="link" href="projetos.html?id=${projeto.id}">${esc(projeto.nome)}</a></p>` : ""}
+    <p class="nota">Participantes: ${esc(pessoas.map((p) => p.nome).join(", ") || "—")}</p>
     ${r.descricao ? `<p class="detalhe__texto">${esc(r.descricao)}</p>` : ""}
 
     <div class="detalhe__acoes">
-      ${ativa ? `<a class="botao botao--compacto" href="chamada.html?reuniao=${r.id}">Entrar na videochamada</a>` : ""}
+      ${ativa && online ? `<a class="botao botao--compacto" href="${esc(r.local)}" target="_blank" rel="noopener">Abrir ligação da reunião</a>` : ""}
+      ${ativa ? `<a class="botao botao--compacto${online ? " botao--secundario" : ""}" href="chamada.html?reuniao=${r.id}">Videochamada EloTask</a>` : ""}
+      <a class="botao botao--compacto botao--secundario" href="calendario.html">Ver no calendário</a>
+      ${organizador && r.estado === "agendada" ? '<button class="botao botao--compacto botao--secundario" type="button" data-editar-reuniao>Editar</button>' : ""}
+      ${organizador && r.estado === "agendada" ? '<button class="botao botao--compacto botao--perigo" type="button" data-cancelar-reuniao>Cancelar reunião</button>' : ""}
       ${organizador && r.estado === "agendada" ? '<button class="botao botao--compacto botao--secundario" type="button" data-mudar-estado="em_curso">Começar reunião</button>' : ""}
       ${organizador && r.estado === "em_curso" ? '<button class="botao botao--compacto botao--secundario" type="button" data-mudar-estado="concluida">Concluir reunião</button>' : ""}
     </div>
@@ -301,6 +385,24 @@ async function abrirDetalhe(id) {
     const alvo = e.target.closest("button");
     if (!alvo) return;
     if (alvo.dataset.fechar !== undefined) janela.close();
+    if (alvo.dataset.editarReuniao !== undefined) {
+      janela.close();
+      abrirFormulario("", r);
+      return;
+    }
+    if (alvo.dataset.cancelarReuniao !== undefined) {
+      janela.close();
+      if (!(await confirmar(`Cancelar a reunião «${r.titulo}»? Os participantes são avisados.`, "Cancelar reunião"))) return;
+      try {
+        await alterarEstadoReuniao(r.id, "cancelada");
+        dados.reunioes = dados.reunioes.filter((x) => x.id !== r.id);
+        renderLista();
+        aviso("Reunião cancelada.");
+      } catch (erro) {
+        aviso(erro.message);
+      }
+      return;
+    }
     if (alvo.dataset.mudarEstado) {
       await alterarEstadoReuniao(r.id, alvo.dataset.mudarEstado);
       r.estado = alvo.dataset.mudarEstado;
@@ -325,19 +427,25 @@ async function iniciar() {
   ativarSeparadores();
   ligarFormulario();
   renderLista();
-  if (await usarApi()) {
-    lista.addEventListener("click", (e) => {
-      const botao = e.target.closest("[data-abrir]");
-      if (botao) abrirDetalhe(Number(botao.dataset.abrir));
-    });
-  }
+  lista.addEventListener("click", (e) => {
+    const botao = e.target.closest("[data-abrir]");
+    if (botao) abrirDetalhe(Number(botao.dataset.abrir));
+  });
 
-  // Links de outras páginas: ?agendar=1 abre o formulário; &projeto=2 já escolhe o projeto
+  // Links de outras páginas: ?agendar=1 abre o formulário (&projeto=2 já escolhe o projeto); ?id=3 abre a reunião
   const params = new URLSearchParams(location.search);
   if (params.get("agendar")) {
     abrirFormulario(params.get("projeto") ?? "");
     history.replaceState(null, "", "reunioes.html");
+  } else if (dados.reunioes.some((r) => r.id === Number(params.get("id")))) {
+    abrirDetalhe(Number(params.get("id")));
   }
+
+  setInterval(async () => {
+    if (document.hidden || document.querySelector("dialog[open]")) return;
+    dados.reunioes = await getReunioes().catch(() => dados.reunioes);
+    renderLista();
+  }, ATUALIZAR_MS);
 }
 
 iniciar().catch((erro) => {
