@@ -8,18 +8,18 @@ import {
   listarMembrosInativosProjeto,
   reativarMembroProjeto
 } from "../controllers/membrosProjetoController.js";
-import {
-  autenticarToken,
-  autorizarPerfil,
-} from "../middlewares/autenticacaoMiddleware.js";
+
+import { autenticarToken } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
 
-// Adicionar membro no projeto
+// ALTERAÇÃO: as rotas deixam de depender dos perfis admin/gestor.
+// As permissões de gestão são verificadas no controller pelo id_criador.
+
+// Adicionar membro ao projeto
 router.post(
   "/:id/membros",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   adicionarMembroProjeto
 );
 
@@ -27,39 +27,34 @@ router.post(
 router.get(
   "/:id/membros",
   autenticarToken,
-  autorizarPerfil("admin", "gestor", "colaborador"),
   listarMembrosProjeto
 );
 
-// Atualizar função do membro do projeto
+// Atualizar função de um membro
 router.put(
   "/:id/membros/:id_utilizador",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   atualizarFuncaoMembroProjeto
 );
 
-// Remover membro do projeto 
+// Remover membro do projeto
 router.delete(
   "/:id/membros/:id_utilizador",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   removerMembroProjeto
 );
 
-// Listar membros inativos do projeto
+// Listar membros inativos
 router.get(
   "/:id/membros/inativos",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   listarMembrosInativosProjeto
 );
 
-// Reativar membro do projeto
+// Reativar membro
 router.put(
   "/:id/membros/:id_utilizador/reativar",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   reativarMembroProjeto
 );
 
