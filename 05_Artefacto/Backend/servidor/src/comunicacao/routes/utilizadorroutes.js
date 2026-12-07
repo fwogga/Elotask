@@ -13,10 +13,30 @@ const { erro } = require('../utils/httpError');
 const router = express.Router();
 const ok = (res, dados, status = 200) => res.status(status).json({ sucesso: true, dados });
 
-const CAMPOS = 'id_utilizador, nome, email, tipo_utilizador, telefone, cargo, estado, data_criacao';
+const CAMPOS = `
+    id_utilizador,
+    nome,
+    email,
+    tipo_utilizador,
+    telefone,
+    numero_estudante,
+    curso,
+    cargo,
+    estado,
+    data_criacao
+`;
 
 async function porEmail(email) {
     const [rows] = await pool.query(`SELECT ${CAMPOS} FROM utilizadores WHERE email = ?`, [email]);
+    return rows[0] || null;
+}
+
+async function porNumeroEstudante(numero) {
+    const [rows] = await pool.query(
+        `SELECT id_utilizador FROM utilizadores WHERE numero_estudante = ?`,
+        [numero]
+    );
+
     return rows[0] || null;
 }
 
@@ -32,38 +52,150 @@ function soEmDev(req, res, next) {
 }
 
 router.post('/auth/entrar', soEmDev, asyncHandler(async (req, res) => {
-    const email = (v.texto((req.body || {}).email, 'email', { max: 150 }) || '').toLowerCase();
-    let utilizador;
-    if (email) {
-        utilizador = await porEmail(email);
-    } else {
-        // Sem email: entra com o primeiro utilizador ativo (útil para demonstrações)
-        const [rows] = await pool.query(`SELECT ${CAMPOS} FROM utilizadores WHERE estado = 'ativo' ORDER BY id_utilizador LIMIT 1`);
-        utilizador = rows[0];
+    const email = v.texto(
+        (req.body || {}).email,
+        'email',
+        {
+            obrigatorio: true,
+            max: 150
+        }
+    ).toLowerCase();
+
+    const formatoEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!formatoEmail.test(email)) {
+        throw erro.badRequest('O endereço de email é inválido.');
     }
-    if (!utilizador) throw erro.notFound('Não existe nenhuma conta com esse email.');
-    if (utilizador.estado !== 'ativo') throw erro.forbidden('A conta está inativa ou suspensa.');
-    // Mesmo formato de token que o backend principal ({ id, perfil }), para servir nos dois
+
+    const utilizador = await porEmail(email);
+
+    if (!utilizador) {
+        throw erro.notFound('Não existe nenhuma conta com esse email.');
+    }
+
+    if (utilizador.estado !== 'ativo') {
+        throw erro.forbidden('A conta está inativa ou suspensa.');
+    }
+
     const token = env.jwt.secret
-        ? jwt.sign({ id: utilizador.id_utilizador, perfil: utilizador.tipo_utilizador }, env.jwt.secret, { expiresIn: env.jwt.expiresIn })
+        ? jwt.sign(
+            {
+                id: utilizador.id_utilizador,
+                perfil: utilizador.tipo_utilizador
+            },
+            env.jwt.secret,
+            {
+                expiresIn: env.jwt.expiresIn
+            }
+        )
         : null;
-    ok(res, { ...utilizador, token });
+
+    return ok(res, { ...utilizador, token });
 }));
 
 router.post('/auth/registar', asyncHandler(async (req, res) => {
     const b = req.body || {};
-    const email = (v.texto(b.email, 'email', { max: 150 }) || '').toLowerCase();
-    if (email) {
-        const existente = await porEmail(email);
-        if (existente) return ok(res, existente);
+
+    // Validar os dados obrigatórios
+    const nome = v.texto(b.nome, 'nome', {
+        obrigatorio: true,
+        max: 100
+    });
+
+    const email = v.texto(b.email, 'email', {
+        obrigatorio: true,
+        max: 150
+    }).toLowerCase();
+
+    const numeroEstudante = v.texto(
+    b.numero_estudante,
+    'numero_estudante',
+    { obrigatorio: true, max: 12 }
+    ).toUpperCase();
+
+    const curso = v.texto(b.curso, 'curso', {
+        obrigatorio: true,
+        max: 100
+    });
+
+    const telefone = v.texto(b.telefone, 'telefone', {
+        max: 20
+    });
+
+    // Validar formato do email
+    const formatoEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!formatoEmail.test(email)) {
+        throw erro.badRequest('O endereço de email é inválido.');
     }
-    // Sem palavra-passe a conta só entra pela entrada de testes (/auth/entrar)
-    const hash = b.palavra ? await bcrypt.hash(String(b.palavra), 10) : 'DEV_SEM_PALAVRA_PASSE';
-    const [r] = await pool.query(
-        `INSERT INTO utilizadores (nome, email, password_hash, telefone, cargo) VALUES (?, ?, ?, ?, 'Colaborador')`,
-        [v.texto(b.nome, 'nome', { max: 100 }) || 'Novo utilizador', email || `utilizador${Date.now()}@elotask.pt`, hash, v.texto(b.telefone, 'telefone', { max: 20 })]
-    );
-    ok(res, await porId(r.insertId), 201);
+
+    // Validar palavra-passe
+    const palavra = b.palavra;
+
+    if (
+        typeof palavra !== 'string' ||
+        palavra.length < 8 ||
+        !/[A-Za-zÀ-ÿ]/.test(palavra) ||
+        !/\d/.test(palavra)
+    ) {
+        throw erro.badRequest(
+            'A palavra-passe deve ter pelo menos 8 caracteres, uma letra e um número.'
+        );
+    }
+
+    // Verificar se o email já está registado
+    const existente = await porEmail(email);
+
+    if (existente) {
+        throw erro.conflict('Já existe uma conta com este email.');
+    }
+
+    // Verificar se o número de estudante já está registado
+    const numeroExistente = await porNumeroEstudante(numeroEstudante);
+
+    if (numeroExistente) {
+    throw erro.conflict('Já existe uma conta com este número de estudante.');
+    }
+
+    // Proteger a palavra-passe com bcrypt
+    const hash = await bcrypt.hash(palavra, 10);
+
+    try {
+        const [resultado] = await pool.query(
+            `INSERT INTO utilizadores
+            (
+                nome,
+                email,
+                password_hash,
+                tipo_utilizador,
+                telefone,
+                numero_estudante,
+                curso
+            )
+            VALUES (?, ?, ?, 'estudante', ?, ?, ?)`,
+            [
+                nome,
+                email,
+                hash,
+                telefone,
+                numeroEstudante,
+                curso
+            ]
+        );
+
+        const utilizador = await porId(resultado.insertId);
+
+        return ok(res, utilizador, 201);
+
+    } catch (e) {
+        // Proteção adicional contra emails duplicados
+        if (e.code === 'ER_DUP_ENTRY') {
+        throw erro.conflict(
+        'O email ou o número de estudante já está associado a outra conta.');
+        }
+
+        throw e;
+    }
 }));
 
 router.get('/utilizadores', autenticar, asyncHandler(async (req, res) => {

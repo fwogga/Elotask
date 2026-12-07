@@ -7,7 +7,8 @@ import {
   atualizarUtilizador,
   eliminarUtilizador,
   obterMeuPerfil,
-  atualizarMeuPerfil
+  atualizarMeuPerfil,
+  alterarMinhaPalavraPasse
 } from "../controllers/utilizadoresController.js";
 
 import {
@@ -30,6 +31,12 @@ router.get(
 router.patch(
   "/meu-perfil",
   atualizarMeuPerfil
+);
+
+// Alterar a palavra-passe do próprio utilizador
+router.patch(
+  "/meu-perfil/palavra-passe",
+  alterarMinhaPalavraPasse
 );
 
 // Consultar todos os utilizadores — apenas administrador
