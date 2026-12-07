@@ -10,51 +10,25 @@ import {
 } from "../controllers/membrosEquipaController.js";
 
 import {
-  autenticarToken
+  autenticarToken,
+  autorizarPerfil,
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
+const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
-// Adicionar um membro a uma equipa
-router.post(
-  "/:id/membros",
-  autenticarToken,
-  adicionarMembroEquipa
-);
+router.post("/:id/membros", ...autenticar, autorizarRecurso("equipa", "gerir"), adicionarMembroEquipa);
 
-// Listar membros da equipa
-router.get(
-  "/:id/membros",
-  autenticarToken,
-  listarMembrosEquipa
-);
+router.get("/:id/membros", ...autenticar, autorizarRecurso("equipa", "consultar"), listarMembrosEquipa);
 
-// Remover membro da equipa
-router.delete(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  removerMembroEquipa
-);
+router.delete("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("equipa", "gerir"), removerMembroEquipa);
 
-// Reativar membro da equipa
-router.put(
-  "/:id/membros/:id_utilizador/reativar",
-  autenticarToken,
-  reativarMembroEquipa
-);
+router.put("/:id/membros/:id_utilizador/reativar", ...autenticar, autorizarRecurso("equipa", "gerir"), reativarMembroEquipa);
 
-// Listar membros inativos da equipa
-router.get(
-  "/:id/membros/inativos",
-  autenticarToken,
-  listarMembrosInativosEquipa
-);
+router.get("/:id/membros/inativos", ...autenticar, autorizarRecurso("equipa", "gerir"), listarMembrosInativosEquipa);
 
-// Atualizar a função do membro da equipa
-router.put(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  atualizarFuncaoMembro
-);
+router.put("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("equipa", "gerir"), atualizarFuncaoMembro);
 
 export default router;

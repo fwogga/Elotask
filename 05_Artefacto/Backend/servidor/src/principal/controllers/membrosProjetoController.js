@@ -17,9 +17,10 @@ async function verificarCriadorProjeto(idProjeto, idUtilizador) {
     };
   }
 
+  // ALTERAÇÃO: a autorização contextual é feita por autorizarRecurso nas rotas.
   return {
     existe: true,
-    eCriador: Number(projetos[0].id_criador) === Number(idUtilizador)
+    eCriador: true
   };
 }
 
@@ -27,7 +28,7 @@ async function verificarCriadorProjeto(idProjeto, idUtilizador) {
 export async function adicionarMembroProjeto(req, res) {
   try {
     const { id } = req.params;
-    const { id_utilizador, funcao } = req.body;
+    const { id_utilizador, funcao, responsavel = false } = req.body;
 
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
@@ -99,10 +100,11 @@ export async function adicionarMembroProjeto(req, res) {
       await pool.query(
         `UPDATE projeto_membros
          SET estado = 'ativo',
-             funcao = ?
+             funcao = ?,
+             responsavel = ?
          WHERE id_projeto = ?
            AND id_utilizador = ?`,
-        [funcao || null, id, id_utilizador]
+        [funcao || null, responsavel ? 1 : 0, id, id_utilizador]
       );
 
       return res.status(200).json({
@@ -113,9 +115,9 @@ export async function adicionarMembroProjeto(req, res) {
 
     await pool.query(
       `INSERT INTO projeto_membros
-       (id_projeto, id_utilizador, funcao, estado)
-       VALUES (?, ?, ?, 'ativo')`,
-      [id, id_utilizador, funcao || null]
+       (id_projeto, id_utilizador, funcao, estado, responsavel)
+       VALUES (?, ?, ?, 'ativo', ?)`,
+      [id, id_utilizador, funcao || null, responsavel ? 1 : 0]
     );
 
     return res.status(201).json({
@@ -166,6 +168,7 @@ export async function listarMembrosProjeto(req, res) {
          u.email,
          u.tipo_utilizador,
          pm.funcao,
+         pm.responsavel,
          pm.data_adicao
        FROM projeto_membros pm
        INNER JOIN utilizadores u
@@ -198,7 +201,7 @@ export async function listarMembrosProjeto(req, res) {
 export async function atualizarFuncaoMembroProjeto(req, res) {
   try {
     const { id, id_utilizador } = req.params;
-    const { funcao } = req.body;
+    const { funcao, responsavel } = req.body;
 
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
@@ -215,6 +218,10 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
         sucesso: false,
         mensagem: "ID do utilizador inválido."
       });
+    }
+
+    if (responsavel !== undefined && typeof responsavel !== "boolean") {
+      return res.status(400).json({ sucesso: false, mensagem: "O campo responsavel deve ser booleano." });
     }
 
     if (typeof funcao !== "string" || !funcao.trim()) {
@@ -259,10 +266,11 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
 
     await pool.query(
       `UPDATE projeto_membros
-       SET funcao = ?
+       SET funcao = ?,
+           responsavel = COALESCE(?, responsavel)
        WHERE id_projeto = ?
          AND id_utilizador = ?`,
-      [funcao.trim(), id, id_utilizador]
+      [funcao.trim(), responsavel === undefined ? null : (responsavel ? 1 : 0), id, id_utilizador]
     );
 
     return res.status(200).json({
@@ -411,6 +419,7 @@ export async function listarMembrosInativosProjeto(req, res) {
          u.tipo_utilizador,
          u.estado AS estado_utilizador,
          pm.funcao,
+         pm.responsavel,
          pm.data_adicao
        FROM projeto_membros pm
        INNER JOIN utilizadores u

@@ -17,10 +17,8 @@ export async function exigirCriador(id, idUtilizador, res, db = pool) {
     res.status(404).json({ sucesso: false, mensagem: "Equipa não encontrada." });
     return null;
   }
-  if (Number(equipa.id_criador) !== Number(idUtilizador)) {
-    res.status(403).json({ sucesso: false, mensagem: "Só o criador da equipa pode gerir esta equipa." });
-    return null;
-  }
+  // ALTERAÇÃO: a autorização é feita previamente por autorizarRecurso nas rotas.
+  // Esta função limita-se a obter a equipa para as validações de negócio.
   return equipa;
 }
 

@@ -9,53 +9,26 @@ import {
   reativarMembroProjeto
 } from "../controllers/membrosProjetoController.js";
 
-import { autenticarToken } from "../middlewares/autenticacaoMiddleware.js";
+import {
+  autenticarToken,
+  autorizarPerfil,
+  autorizarRecurso
+} from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
+const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
-// ALTERAÇÃO: as rotas deixam de depender dos perfis admin/gestor.
-// As permissões de gestão são verificadas no controller pelo id_criador.
+router.post("/:id/membros", ...autenticar, autorizarRecurso("projeto", "gerir"), adicionarMembroProjeto);
 
-// Adicionar membro ao projeto
-router.post(
-  "/:id/membros",
-  autenticarToken,
-  adicionarMembroProjeto
-);
+router.get("/:id/membros", ...autenticar, autorizarRecurso("projeto", "consultar"), listarMembrosProjeto);
 
-// Listar membros do projeto
-router.get(
-  "/:id/membros",
-  autenticarToken,
-  listarMembrosProjeto
-);
+router.put("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("projeto", "gerir"), atualizarFuncaoMembroProjeto);
 
-// Atualizar função de um membro
-router.put(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  atualizarFuncaoMembroProjeto
-);
+router.delete("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("projeto", "gerir"), removerMembroProjeto);
 
-// Remover membro do projeto
-router.delete(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  removerMembroProjeto
-);
+router.get("/:id/membros/inativos", ...autenticar, autorizarRecurso("projeto", "gerir"), listarMembrosInativosProjeto);
 
-// Listar membros inativos
-router.get(
-  "/:id/membros/inativos",
-  autenticarToken,
-  listarMembrosInativosProjeto
-);
-
-// Reativar membro
-router.put(
-  "/:id/membros/:id_utilizador/reativar",
-  autenticarToken,
-  reativarMembroProjeto
-);
+router.put("/:id/membros/:id_utilizador/reativar", ...autenticar, autorizarRecurso("projeto", "gerir"), reativarMembroProjeto);
 
 export default router;

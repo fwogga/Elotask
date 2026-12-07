@@ -10,51 +10,25 @@ import {
 } from "../controllers/equipasController.js";
 
 import {
-  autenticarToken
+  autenticarToken,
+  autorizarPerfil,
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
+const perfisAplicacao = ["admin", "gestor", "colaborador"];
 
-// Consultar equipas — todos os perfis autenticados
-router.get(
-  "/",
-  autenticarToken,
-  listarEquipas
-);
+// Todos os perfis autenticados podem criar equipas; o criador fica responsável.
+router.get("/", autenticarToken, autorizarPerfil(...perfisAplicacao), listarEquipas);
 
-// Consultar equipas inativas — administrador e gestor
-router.get(
-  "/inativas",
-  autenticarToken,
-  listarEquipasInativas
-);
+router.post("/", autenticarToken, autorizarPerfil(...perfisAplicacao), criarEquipa);
 
-// Criar equipa — administrador e gestor
-router.post(
-  "/",
-  autenticarToken,
-  criarEquipa
-);
+router.put("/:id", autenticarToken, autorizarPerfil(...perfisAplicacao), autorizarRecurso("equipa", "gerir"), atualizarEquipa);
 
-// Atualizar equipa — administrador e gestor
-router.put(
-  "/:id",
-  autenticarToken,
-  atualizarEquipa
-);
+router.delete("/:id", autenticarToken, autorizarPerfil(...perfisAplicacao), autorizarRecurso("equipa", "gerir"), eliminarEquipa);
 
-// Eliminar equipa logicamente — administrador e gestor
-router.delete(
-  "/:id",
-  autenticarToken,
-  eliminarEquipa
-);
+router.get("/inativas", autenticarToken, autorizarPerfil(...perfisAplicacao), listarEquipasInativas);
 
-// Reativar equipa — administrador e gestor
-router.put(
-  "/:id/reativar",
-  autenticarToken,
-  reativarEquipa
-);
+router.put("/:id/reativar", autenticarToken, autorizarPerfil(...perfisAplicacao), autorizarRecurso("equipa", "gerir"), reativarEquipa);
 
 export default router;

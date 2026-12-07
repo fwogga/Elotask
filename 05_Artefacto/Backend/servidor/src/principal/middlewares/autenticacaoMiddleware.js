@@ -1,11 +1,10 @@
 import { identificarUtilizador } from "../../comunicacao/middleware/auth.js";
 import pool from "../../comunicacao/config/database.js";
 
-// Verifica o token e guarda os dados do utilizador autenticado no pedido.
+// Autentica o pedido e disponibiliza os dados do utilizador aos restantes middlewares.
 export async function autenticarToken(req, res, next) {
   try {
     const cabecalho = req.headers.authorization || "";
-
     const utilizador = await identificarUtilizador({
       token: cabecalho.startsWith("Bearer ") ? cabecalho.slice(7).trim() : null,
       devUserId: req.headers["x-user-id"]
@@ -27,87 +26,31 @@ export async function autenticarToken(req, res, next) {
   }
 }
 
-// ALTERAÇÃO: o perfil gestor mantém-se, mas a sua autorização é contextual.
-// Num projeto, o gestor é o criador desse projeto.
-// Numa equipa, o gestor é o criador dessa equipa.
-// Nas rotas antigas de turnos/ausências, mantém-se a regra anterior.
-async function eGestor(req) {
-  const idUtilizador = req.utilizador.id;
-  const baseUrl = req.baseUrl || "";
-
-  // ALTERAÇÃO: reconhece as rotas mesmo quando estão montadas com o prefixo /api.
-  const rotaProjetos = baseUrl.endsWith("/projetos");
-  const rotaEquipas = baseUrl.endsWith("/equipas");
-
-  // ALTERAÇÃO: as rotas de tarefas/checklists/responsáveis também recebem id_projeto.
-  // O criador do projeto pode geri-las mesmo que a rota esteja montada noutro router.
-  const idProjeto = req.params.id_projeto;
-
-  if (idProjeto !== undefined) {
-    const [projetos] = await pool.query(
-      `SELECT 1
-       FROM projetos
-       WHERE id_projeto = ?
-         AND id_criador = ?
-       LIMIT 1`,
-      [idProjeto, idUtilizador]
-    );
-
-    return projetos.length > 0;
-  }
-
-  if (rotaProjetos) {
-    const id = req.params.id_projeto ?? req.params.id;
-
-    if (!id) {
-      return false;
+// ALTERAÇÃO: verifica apenas o perfil global. Não consulta recursos nem URLs.
+export function autorizarPerfil(...perfisPermitidos) {
+  return (req, res, next) => {
+    if (!req.utilizador) {
+      return res.status(401).json({
+        sucesso: false,
+        mensagem: "É necessário realizar a autenticação."
+      });
     }
 
-    const [projetos] = await pool.query(
-      `SELECT 1
-       FROM projetos
-       WHERE id_projeto = ?
-         AND id_criador = ?
-       LIMIT 1`,
-      [id, idUtilizador]
-    );
-
-    return projetos.length > 0;
-  }
-
-  if (rotaEquipas) {
-    const id = req.params.id_equipa ?? req.params.id;
-
-    if (!id) {
-      return false;
+    if (!perfisPermitidos.includes(req.utilizador.perfil)) {
+      return res.status(403).json({
+        sucesso: false,
+        mensagem: "O teu perfil não tem permissão para realizar esta operação."
+      });
     }
 
-    const [equipas] = await pool.query(
-      `SELECT 1
-       FROM equipas
-       WHERE id_equipa = ?
-         AND id_criador = ?
-       LIMIT 1`,
-      [id, idUtilizador]
-    );
-
-    return equipas.length > 0;
-  }
-
-  // Mantém a regra existente para funcionalidades antigas que ainda usam gestor.
-  const [equipasCriadas] = await pool.query(
-    "SELECT 1 FROM equipas WHERE id_criador = ? LIMIT 1",
-    [idUtilizador]
-  );
-
-  return equipasCriadas.length > 0;
+    return next();
+  };
 }
 
-// ALTERAÇÃO: valida cada perfil separadamente.
-// - admin: acesso global apenas quando a rota o permite explicitamente;
-// - gestor: acesso quando é responsável pelo recurso em causa;
-// - colaborador: acesso apenas às rotas que o incluem explicitamente.
-export function autorizarPerfil(...perfisPermitidos) {
+// ALTERAÇÃO: verifica permissões sobre uma equipa ou projeto específico.
+// Consulta: administrador, criador ou membro ativo.
+// Gestão: administrador, criador ou gestor explicitamente designado responsável.
+export function autorizarRecurso(tipoRecurso, acao = "consultar") {
   return async (req, res, next) => {
     if (!req.utilizador) {
       return res.status(401).json({
@@ -116,43 +59,95 @@ export function autorizarPerfil(...perfisPermitidos) {
       });
     }
 
-    const perfilAtual = req.utilizador.perfil;
+    const idRecurso = tipoRecurso === "equipa"
+      ? (req.params.id_equipa ?? req.params.id)
+      : (req.params.id_projeto ?? req.params.id);
 
-    try {
-      // ALTERAÇÃO: o administrador é verificado antes da regra contextual de gestor.
-      if (perfilAtual === "admin" && perfisPermitidos.includes("admin")) {
-        return next();
-      }
-
-      // ALTERAÇÃO: gestor e colaborador que criou o recurso podem geri-lo.
-      // O perfil global mantém-se; a autorização é concedida pela propriedade do recurso.
-      if (
-        ["gestor", "colaborador"].includes(perfilAtual) &&
-        perfisPermitidos.includes("gestor")
-      ) {
-        const autorizado = await eGestor(req);
-
-        if (autorizado) {
-          return next();
-        }
-      }
-
-      // ALTERAÇÃO: um colaborador comum só passa quando a rota o permite explicitamente.
-      if (perfilAtual === "colaborador" && perfisPermitidos.includes("colaborador")) {
-        return next();
-      }
-    } catch (error) {
-      return res.status(500).json({
+    if (!idRecurso || !Number.isInteger(Number(idRecurso)) || Number(idRecurso) <= 0) {
+      return res.status(400).json({
         sucesso: false,
-        mensagem: "Erro ao verificar as permissões."
+        mensagem: "Identificador do recurso inválido."
       });
     }
 
-    return res.status(403).json({
-      sucesso: false,
-      mensagem: perfisPermitidos.includes("gestor")
-        ? "Não tens permissões para gerir este projeto ou grupo."
-        : "Não tens permissões para realizar esta operação."
-    });
+    if (!['equipa', 'projeto'].includes(tipoRecurso) || !['consultar', 'gerir'].includes(acao)) {
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: "Configuração de autorização inválida."
+      });
+    }
+
+    try {
+      if (req.utilizador.perfil === "admin") {
+        return next();
+      }
+
+      const configuracao = tipoRecurso === "equipa"
+        ? {
+            tabela: "equipas",
+            colunaId: "id_equipa",
+            tabelaMembros: "membros_equipa",
+            colunaRecurso: "id_equipa"
+          }
+        : {
+            tabela: "projetos",
+            colunaId: "id_projeto",
+            tabelaMembros: "projeto_membros",
+            colunaRecurso: "id_projeto"
+          };
+
+      const [recursos] = await pool.query(
+        `SELECT ${configuracao.colunaId} AS id, id_criador
+         FROM ${configuracao.tabela}
+         WHERE ${configuracao.colunaId} = ?
+         LIMIT 1`,
+        [idRecurso]
+      );
+
+      if (!recursos.length) {
+        return res.status(404).json({
+          sucesso: false,
+          mensagem: "Recurso não encontrado."
+        });
+      }
+
+      if (Number(recursos[0].id_criador) === Number(req.utilizador.id)) {
+        return next();
+      }
+
+      const [associacoes] = await pool.query(
+        `SELECT responsavel
+         FROM ${configuracao.tabelaMembros}
+         WHERE ${configuracao.colunaRecurso} = ?
+           AND id_utilizador = ?
+           AND estado = 'ativo'
+         LIMIT 1`,
+        [idRecurso, req.utilizador.id]
+      );
+
+      const eMembro = associacoes.length > 0;
+      const eResponsavel = eMembro && Number(associacoes[0].responsavel) === 1;
+
+      if (acao === "consultar" && eMembro) {
+        return next();
+      }
+
+      if (acao === "gerir" && req.utilizador.perfil === "gestor" && eResponsavel) {
+        return next();
+      }
+
+      return res.status(403).json({
+        sucesso: false,
+        mensagem: acao === "gerir"
+          ? "Só o administrador, o criador ou o gestor expressamente responsável pode gerir este recurso."
+          : "Só os membros do recurso podem consultar esta informação."
+      });
+    } catch (error) {
+      console.error("Erro ao verificar autorização do recurso:", error);
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: "Erro ao verificar as permissões do recurso."
+      });
+    }
   };
 }

@@ -18,9 +18,10 @@ async function verificarCriadorProjeto(idProjeto, idUtilizador) {
     };
   }
 
+  // ALTERAÇÃO: a autorização contextual é feita por autorizarRecurso nas rotas.
   return {
     existe: true,
-    eCriador: Number(projetos[0].id_criador) === Number(idUtilizador)
+    eCriador: true
   };
 }
 
