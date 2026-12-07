@@ -8,13 +8,21 @@ import {
   eliminarUtilizador,
   obterMeuPerfil,
   atualizarMeuPerfil,
-  alterarMinhaPalavraPasse
+  alterarMinhaPalavraPasse,
+  atualizarFotoPerfil
 } from "../controllers/utilizadoresController.js";
 
 import {
   autenticarToken,
   autorizarPerfil
 } from "../middlewares/autenticacaoMiddleware.js";
+
+import uploadFotoPerfil from "../../comunicacao/middleware/uploadFotoPerfil.cjs";
+
+const {
+  receberFotoPerfil,
+  validarFotoPerfil
+} = uploadFotoPerfil;
 
 const router = Router();
 
@@ -72,6 +80,14 @@ router.delete(
   "/:id",
   autorizarPerfil("admin"),
   eliminarUtilizador
+);
+
+// Atualizar a fotografia de perfil
+router.post(
+  "/meu-perfil/foto",
+  receberFotoPerfil,
+  validarFotoPerfil,
+  atualizarFotoPerfil
 );
 
 export default router;

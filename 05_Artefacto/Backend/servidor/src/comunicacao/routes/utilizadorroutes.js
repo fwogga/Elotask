@@ -21,6 +21,7 @@ const CAMPOS = `
     telefone,
     numero_estudante,
     curso,
+    foto_perfil,
     cargo,
     estado,
     data_criacao

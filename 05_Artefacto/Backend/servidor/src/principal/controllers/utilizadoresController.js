@@ -1,5 +1,7 @@
 import pool from "../../comunicacao/config/database.js";
 import bcrypt from "bcryptjs";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 // GET /utilizadores
 
@@ -464,6 +466,8 @@ export async function obterMeuPerfil(req, res) {
         email,
         tipo_utilizador,
         telefone,
+        numero_estudante,
+        curso,
         foto_perfil,
         cargo,
         estado,
@@ -520,7 +524,8 @@ export async function atualizarMeuPerfil(req, res) {
       "nome",
       "email",
       "telefone",
-      "foto_perfil"
+      "numero_estudante",
+      "curso"
     ];
 
     const camposRecebidos = Object.keys(dados);
@@ -539,7 +544,7 @@ export async function atualizarMeuPerfil(req, res) {
     if (campoInvalido) {
       return res.status(400).json({
         sucesso: false,
-        mensagem: "Só podes alterar nome, email, telefone e fotografia."
+        mensagem: "Só podes alterar nome, email, telefone, número de estudante, curso e fotografia."
       });
     }
 
@@ -597,6 +602,47 @@ export async function atualizarMeuPerfil(req, res) {
         atualizacoes.foto_perfil =
           typeof valor === "string" ? valor.trim() || null : null;
       }
+
+      if (campo === "numero_estudante") {
+  if (valor !== null && typeof valor !== "string") {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: "O número de estudante deve ser texto ou null."
+    });
+  }
+
+  const numeroEstudante =
+    typeof valor === "string" ? valor.trim() : null;
+
+  if (numeroEstudante && numeroEstudante.length > 12) {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: "O número de estudante não pode ultrapassar 12 caracteres."
+    });
+  }
+
+  atualizacoes.numero_estudante = numeroEstudante || null;
+}
+
+if (campo === "curso") {
+  if (valor !== null && typeof valor !== "string") {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: "O curso deve ser texto ou null."
+    });
+  }
+
+  const curso = typeof valor === "string" ? valor.trim() : null;
+
+  if (curso && curso.length > 100) {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: "O curso não pode ultrapassar 100 caracteres."
+    });
+  }
+
+  atualizacoes.curso = curso || null;
+}
     }
 
     // Verificar se o novo email já pertence a outro utilizador
@@ -765,6 +811,91 @@ await pool.withTransaction(async (conn) => {
     return res.status(500).json({
       sucesso: false,
       mensagem: "Erro interno ao alterar a palavra-passe."
+    });
+  }
+}
+
+
+// POST /utilizadores/meu-perfil/foto
+// Atualizar a fotografia de perfil do utilizador autenticado
+
+export async function atualizarFotoPerfil(req, res) {
+  const id = Number(req.utilizador.id);
+
+  if (!req.file) {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: "Não foi enviada nenhuma fotografia."
+    });
+  }
+
+  const caminhoNovo = `/uploads/perfis/${req.file.filename}`;
+
+  try {
+    // Consultar a fotografia anterior
+    const [utilizadores] = await pool.query(
+      `SELECT foto_perfil
+       FROM utilizadores
+       WHERE id_utilizador = ?`,
+      [id]
+    );
+
+    if (utilizadores.length === 0) {
+      await fs.unlink(req.file.path).catch(() => {});
+
+      return res.status(404).json({
+        sucesso: false,
+        mensagem: "Utilizador não encontrado."
+      });
+    }
+
+    const fotoAnterior = utilizadores[0].foto_perfil;
+
+    // Atualizar a fotografia na base de dados
+    await pool.query(
+      `UPDATE utilizadores
+       SET foto_perfil = ?
+       WHERE id_utilizador = ?`,
+      [caminhoNovo, id]
+    );
+
+    // Apagar a fotografia anterior, se tiver sido guardada nesta pasta
+    if (
+      typeof fotoAnterior === "string" &&
+      fotoAnterior.startsWith("/uploads/perfis/")
+    ) {
+      const nomeAnterior = path.basename(fotoAnterior);
+      const caminhoAnterior = path.resolve(
+        process.cwd(),
+        "uploads",
+        "perfis",
+        nomeAnterior
+      );
+
+      await fs.unlink(caminhoAnterior).catch(error => {
+        if (error.code !== "ENOENT") {
+          console.error("Erro ao apagar fotografia anterior:", error.message);
+        }
+      });
+    }
+
+    return res.status(200).json({
+      sucesso: true,
+      mensagem: "A fotografia de perfil foi atualizada com sucesso.",
+      dados: {
+        foto_perfil: caminhoNovo
+      }
+    });
+
+  } catch (error) {
+    // Se a atualização falhar, remover o novo ficheiro
+    await fs.unlink(req.file.path).catch(() => {});
+
+    console.error("Erro ao atualizar fotografia:", error.message);
+
+    return res.status(500).json({
+      sucesso: false,
+      mensagem: "Erro interno ao atualizar a fotografia."
     });
   }
 }

@@ -4,6 +4,7 @@ import "dotenv/config";
 import http from "node:http";
 import express from "express";
 import cors from "cors";
+import path from "node:path";
 
 import comunicacao from "./src/comunicacao/app.js";
 import env from "./src/comunicacao/config/env.js";
@@ -32,6 +33,14 @@ const app = express();
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
+
+// Disponibilizar publicamente apenas fotografias de perfil
+app.use(
+  "/uploads/perfis",
+  express.static(
+    path.resolve(process.cwd(), "uploads", "perfis")
+  )
+);
 
 app.use("/utilizadores", utilizadoresRoutes);
 app.use("/autenticacao", autenticacaoRoutes);
