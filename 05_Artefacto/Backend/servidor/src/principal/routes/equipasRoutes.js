@@ -10,8 +10,7 @@ import {
 } from "../controllers/equipasController.js";
 
 import {
-  autenticarToken,
-  autorizarPerfil
+  autenticarToken
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
@@ -20,7 +19,6 @@ const router = Router();
 router.get(
   "/",
   autenticarToken,
-  autorizarPerfil("admin", "gestor", "colaborador"),
   listarEquipas
 );
 
@@ -28,7 +26,6 @@ router.get(
 router.get(
   "/inativas",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   listarEquipasInativas
 );
 
@@ -36,7 +33,6 @@ router.get(
 router.post(
   "/",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   criarEquipa
 );
 
@@ -44,7 +40,6 @@ router.post(
 router.put(
   "/:id",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   atualizarEquipa
 );
 
@@ -52,7 +47,6 @@ router.put(
 router.delete(
   "/:id",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   eliminarEquipa
 );
 
@@ -60,7 +54,6 @@ router.delete(
 router.put(
   "/:id/reativar",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
   reativarEquipa
 );
 
