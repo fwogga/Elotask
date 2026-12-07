@@ -12,7 +12,8 @@ import {
 import {
   autenticarToken,
   autorizarPerfil,
-  autorizarRecurso
+  autorizarRecurso,
+  autorizarEquipaAssociada
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
@@ -20,7 +21,7 @@ const perfisAplicacao = ["admin", "gestor", "colaborador"];
 const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
 // Todos os perfis autenticados podem criar projetos; o criador fica responsável.
-router.post("/", ...autenticar, criarProjeto);
+router.post("/", ...autenticar, autorizarEquipaAssociada(), criarProjeto);
 
 router.get("/", ...autenticar, listarProjetos);
 

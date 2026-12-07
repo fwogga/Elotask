@@ -53,101 +53,127 @@ export function autorizarPerfil(...perfisPermitidos) {
 export function autorizarRecurso(tipoRecurso, acao = "consultar") {
   return async (req, res, next) => {
     if (!req.utilizador) {
-      return res.status(401).json({
-        sucesso: false,
-        mensagem: "É necessário realizar a autenticação."
-      });
-    }
-
-    const idRecurso = tipoRecurso === "equipa"
-      ? (req.params.id_equipa ?? req.params.id)
-      : (req.params.id_projeto ?? req.params.id);
-
-    if (!idRecurso || !Number.isInteger(Number(idRecurso)) || Number(idRecurso) <= 0) {
-      return res.status(400).json({
-        sucesso: false,
-        mensagem: "Identificador do recurso inválido."
-      });
+      return res.status(401).json({ sucesso: false, mensagem: "É necessário realizar a autenticação." });
     }
 
     if (!['equipa', 'projeto'].includes(tipoRecurso) || !['consultar', 'gerir'].includes(acao)) {
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Configuração de autorização inválida."
-      });
+      return res.status(500).json({ sucesso: false, mensagem: "Configuração de autorização inválida." });
+    }
+
+    const idRecurso = req.params.id_equipa ?? req.params.id_projeto ?? req.params.id;
+    if (!idRecurso || !Number.isInteger(Number(idRecurso)) || Number(idRecurso) <= 0) {
+      return res.status(400).json({ sucesso: false, mensagem: "Identificador do recurso inválido." });
+    }
+
+    return verificarPermissaoRecurso({ tipoRecurso, acao, idRecurso, utilizador: req.utilizador, res, next });
+  };
+}
+
+// ALTERAÇÃO: função partilhada para verificar permissões sem duplicar regras.
+async function verificarPermissaoRecurso({ tipoRecurso, acao, idRecurso, utilizador, res, next }) {
+  try {
+    if (utilizador.perfil === "admin") {
+      return next();
+    }
+
+    const cfg = tipoRecurso === "equipa"
+      ? { tabela: "equipas", colunaId: "id_equipa", membros: "membros_equipa", colunaRecurso: "id_equipa" }
+      : { tabela: "projetos", colunaId: "id_projeto", membros: "projeto_membros", colunaRecurso: "id_projeto" };
+
+    const [recursos] = await pool.query(
+      `SELECT ${cfg.colunaId} AS id, id_criador FROM ${cfg.tabela} WHERE ${cfg.colunaId} = ? LIMIT 1`,
+      [idRecurso]
+    );
+
+    if (!recursos.length) {
+      return res.status(404).json({ sucesso: false, mensagem: "Recurso não encontrado." });
+    }
+
+    if (Number(recursos[0].id_criador) === Number(utilizador.id)) {
+      return next();
+    }
+
+    const [membros] = await pool.query(
+      `SELECT responsavel FROM ${cfg.membros}
+       WHERE ${cfg.colunaRecurso} = ? AND id_utilizador = ? AND estado = 'ativo' LIMIT 1`,
+      [idRecurso, utilizador.id]
+    );
+
+    const eMembro = membros.length > 0;
+    const eResponsavel = eMembro && Number(membros[0].responsavel) === 1;
+
+    if (acao === "consultar" && eMembro) {
+      return next();
+    }
+
+    if (acao === "gerir" && utilizador.perfil === "gestor" && eResponsavel) {
+      return next();
+    }
+
+    return res.status(403).json({
+      sucesso: false,
+      mensagem: acao === "gerir"
+        ? "Só o administrador, o criador ou o gestor expressamente responsável pode gerir este recurso."
+        : "Só os membros do recurso podem consultar esta informação."
+    });
+  } catch (error) {
+    console.error("Erro ao verificar autorização do recurso:", error);
+    return res.status(500).json({ sucesso: false, mensagem: "Erro ao verificar as permissões do recurso." });
+  }
+}
+
+// ALTERAÇÃO: protege operações identificadas pelo ID de um convite,
+// verificando a permissão de gestão sobre a equipa a que pertence.
+export function autorizarConvite(acao = "gerir") {
+  return async (req, res, next) => {
+    const idConvite = req.params.id;
+    if (!idConvite || !Number.isInteger(Number(idConvite)) || Number(idConvite) <= 0) {
+      return res.status(400).json({ sucesso: false, mensagem: "Identificador do convite inválido." });
     }
 
     try {
-      if (req.utilizador.perfil === "admin") {
-        return next();
-      }
-
-      const configuracao = tipoRecurso === "equipa"
-        ? {
-            tabela: "equipas",
-            colunaId: "id_equipa",
-            tabelaMembros: "membros_equipa",
-            colunaRecurso: "id_equipa"
-          }
-        : {
-            tabela: "projetos",
-            colunaId: "id_projeto",
-            tabelaMembros: "projeto_membros",
-            colunaRecurso: "id_projeto"
-          };
-
-      const [recursos] = await pool.query(
-        `SELECT ${configuracao.colunaId} AS id, id_criador
-         FROM ${configuracao.tabela}
-         WHERE ${configuracao.colunaId} = ?
-         LIMIT 1`,
-        [idRecurso]
+      const [convites] = await pool.query(
+        "SELECT id_equipa FROM convites WHERE id_convite = ? LIMIT 1",
+        [idConvite]
       );
-
-      if (!recursos.length) {
-        return res.status(404).json({
-          sucesso: false,
-          mensagem: "Recurso não encontrado."
-        });
+      if (!convites.length) {
+        return res.status(404).json({ sucesso: false, mensagem: "Convite não encontrado." });
       }
 
-      if (Number(recursos[0].id_criador) === Number(req.utilizador.id)) {
-        return next();
-      }
-
-      const [associacoes] = await pool.query(
-        `SELECT responsavel
-         FROM ${configuracao.tabelaMembros}
-         WHERE ${configuracao.colunaRecurso} = ?
-           AND id_utilizador = ?
-           AND estado = 'ativo'
-         LIMIT 1`,
-        [idRecurso, req.utilizador.id]
-      );
-
-      const eMembro = associacoes.length > 0;
-      const eResponsavel = eMembro && Number(associacoes[0].responsavel) === 1;
-
-      if (acao === "consultar" && eMembro) {
-        return next();
-      }
-
-      if (acao === "gerir" && req.utilizador.perfil === "gestor" && eResponsavel) {
-        return next();
-      }
-
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: acao === "gerir"
-          ? "Só o administrador, o criador ou o gestor expressamente responsável pode gerir este recurso."
-          : "Só os membros do recurso podem consultar esta informação."
+      req.idEquipaConvite = convites[0].id_equipa;
+      return verificarPermissaoRecurso({
+        tipoRecurso: "equipa",
+        acao,
+        idRecurso: convites[0].id_equipa,
+        utilizador: req.utilizador,
+        res,
+        next
       });
     } catch (error) {
-      console.error("Erro ao verificar autorização do recurso:", error);
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Erro ao verificar as permissões do recurso."
-      });
+      console.error("Erro ao verificar autorização do convite:", error);
+      return res.status(500).json({ sucesso: false, mensagem: "Erro ao verificar as permissões do convite." });
     }
+  };
+}
+
+// ALTERAÇÃO: ao criar projeto associado a uma equipa, aplica as mesmas
+// regras de gestão dessa equipa antes de chegar ao controller.
+export function autorizarEquipaAssociada() {
+  return async (req, res, next) => {
+    const idEquipa = req.body?.id_equipa;
+    if (idEquipa === undefined || idEquipa === null || idEquipa === "") {
+      return next();
+    }
+    if (!Number.isInteger(Number(idEquipa)) || Number(idEquipa) <= 0) {
+      return res.status(400).json({ sucesso: false, mensagem: "ID da equipa inválido." });
+    }
+    return verificarPermissaoRecurso({
+      tipoRecurso: "equipa",
+      acao: "gerir",
+      idRecurso: idEquipa,
+      utilizador: req.utilizador,
+      res,
+      next
+    });
   };
 }

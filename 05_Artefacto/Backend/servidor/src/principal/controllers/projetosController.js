@@ -82,18 +82,11 @@ export async function criarProjeto(req, res) {
       }
 
       const [equipas] = await pool.query(
-        `SELECT id_equipa
-         FROM equipas
-         WHERE id_equipa = ?
-           AND id_criador = ?`,
-        [id_equipa, req.utilizador.id]
+        "SELECT id_equipa FROM equipas WHERE id_equipa = ? AND estado = 'ativa'",
+        [id_equipa]
       );
-
       if (equipas.length === 0) {
-        return res.status(403).json({
-          sucesso: false,
-          mensagem: "Só podes associar o projeto a uma equipa que criaste."
-        });
+        return res.status(404).json({ sucesso: false, mensagem: "A equipa indicada não existe ou está inativa." });
       }
     }
 
@@ -173,7 +166,14 @@ export async function listarProjetos(req, res) {
          ON p.id_criador = u.id_utilizador
        LEFT JOIN equipas e
          ON p.id_equipa = e.id_equipa
-       ORDER BY p.data_criacao DESC`
+       WHERE (? = 'admin' OR p.id_criador = ? OR EXISTS (
+         SELECT 1 FROM projeto_membros pm
+         WHERE pm.id_projeto = p.id_projeto
+           AND pm.id_utilizador = ?
+           AND pm.estado = 'ativo'
+       ))
+       ORDER BY p.data_criacao DESC`,
+      [req.utilizador.perfil, req.utilizador.id, req.utilizador.id]
     );
 
     return res.status(200).json({
@@ -347,18 +347,11 @@ export async function atualizarProjeto(req, res) {
       }
 
       const [equipas] = await pool.query(
-        `SELECT id_equipa
-         FROM equipas
-         WHERE id_equipa = ?
-           AND id_criador = ?`,
-        [id_equipa, req.utilizador.id]
+        "SELECT id_equipa FROM equipas WHERE id_equipa = ? AND estado = 'ativa'",
+        [id_equipa]
       );
-
       if (equipas.length === 0) {
-        return res.status(403).json({
-          sucesso: false,
-          mensagem: "Só podes associar o projeto a uma equipa que criaste."
-        });
+        return res.status(404).json({ sucesso: false, mensagem: "A equipa indicada não existe ou está inativa." });
       }
     }
 

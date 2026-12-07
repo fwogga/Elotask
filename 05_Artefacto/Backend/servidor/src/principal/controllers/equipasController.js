@@ -27,9 +27,14 @@ export async function listarEquipas(req, res) {
     const [equipas] = await pool.query(`
       SELECT e.id_equipa, e.nome, e.descricao, e.id_criador, e.data_criacao, e.estado,
              u.nome AS nome_criador,
-             EXISTS(SELECT 1 FROM membros_equipa me WHERE me.id_equipa=e.id_equipa AND me.id_utilizador=?) AS sou_membro
+             EXISTS(SELECT 1 FROM membros_equipa me WHERE me.id_equipa=e.id_equipa AND me.id_utilizador=? AND me.estado='ativo') AS sou_membro
       FROM equipas e LEFT JOIN utilizadores u ON u.id_utilizador=e.id_criador
-      WHERE e.estado='ativa' ORDER BY e.data_criacao DESC`, [req.utilizador.id]);
+      WHERE e.estado='ativa'
+        AND (? = 'admin' OR e.id_criador = ? OR EXISTS (
+          SELECT 1 FROM membros_equipa me
+          WHERE me.id_equipa = e.id_equipa AND me.id_utilizador = ? AND me.estado = 'ativo'
+        ))
+      ORDER BY e.data_criacao DESC`, [req.utilizador.id, req.utilizador.perfil, req.utilizador.id, req.utilizador.id]);
     return res.status(200).json({ sucesso: true, total: equipas.length, equipas });
   } catch (error) {
     console.error("Erro ao listar equipas:", error);
@@ -120,7 +125,14 @@ export async function eliminarEquipa(req, res) {
 
 export async function listarEquipasInativas(req, res) {
   try {
-    const [equipas] = await pool.query("SELECT id_equipa,nome,descricao,id_criador,data_criacao,estado FROM equipas WHERE estado='inativa' AND id_criador=? ORDER BY data_criacao DESC", [req.utilizador.id]);
+    const [equipas] = await pool.query(
+      `SELECT id_equipa, nome, descricao, id_criador, data_criacao, estado
+       FROM equipas
+       WHERE estado = 'inativa'
+         AND (? = 'admin' OR id_criador = ?)
+       ORDER BY data_criacao DESC`,
+      [req.utilizador.perfil, req.utilizador.id]
+    );
     return res.status(200).json({ sucesso: true, total: equipas.length, equipas });
   } catch (error) {
     console.error("Erro ao listar equipas inativas:", error);
