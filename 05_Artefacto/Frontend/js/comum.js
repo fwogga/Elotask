@@ -316,9 +316,11 @@ export const NAV_ITENS = [
   { id: "tarefas", rotulo: "Tarefas", pagina: "tarefas.html", icone: "nav-tarefas.svg" },
   { id: "projetos", rotulo: "Projetos", pagina: "projetos.html", icone: "nav-projetos.svg" },
   { id: "calendario", rotulo: "Calendário", pagina: "calendario.html", icone: "nav-calendario.svg" },
+  { id: "progresso", rotulo: "O meu progresso", pagina: "progresso.html", icone: "nav-progresso.svg" },
   { id: "mensagens", rotulo: "Mensagens", pagina: "mensagens.html", icone: "nav-mensagens.svg" },
   { id: "documentos", rotulo: "Documentos", pagina: "documentos.html", icone: "nav-documentos.svg" },
   { id: "reunioes", rotulo: "Reuniões", pagina: "reunioes.html", icone: "nav-reunioes.svg" },
+  { id: "equipas", rotulo: "Equipas", pagina: "equipas.html", icone: "nav-equipas.svg" },
 ];
 
 // Ecrãs extra, numa lista mais compacta por baixo da principal
@@ -345,6 +347,14 @@ function itemNav(item, ativo, naoLidas) {
     </li>`;
 }
 
+// Páginas só de administradores: quem não é volta ao Início com um aviso (dashboard.html?semAcesso=1)
+export async function exigirAdmin() {
+  const utilizador = await getUtilizadorAtual();
+  if (utilizador.tipo === "admin") return true;
+  location.replace("dashboard.html?semAcesso=1");
+  return false;
+}
+
 export async function renderSidebar(el) {
   const utilizador = await getUtilizadorAtual();
   const ativo = el.dataset.ativo;
@@ -352,7 +362,7 @@ export async function renderSidebar(el) {
 
   // Quem não é administrador não vê nem abre os ecrãs de administração
   if (!admin && NAV_EXTRA.some((item) => item.soAdmin && item.id === ativo)) {
-    location.replace("dashboard.html");
+    location.replace("dashboard.html?semAcesso=1");
     return;
   }
 

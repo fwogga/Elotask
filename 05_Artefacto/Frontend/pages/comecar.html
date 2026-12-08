@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt">
+<!-- Boas-vindas no primeiro login: criar grupo ou aceitar convite. Lógica: js/pages/comecar.js -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bem-vindo · EloTask</title>
+  <link rel="icon" href="../assets/img/logo-elotask.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/pages/comecar.css">
+
+  <!-- Boas-vindas: aparece só na primeira vez que o estudante inicia sessão -->
+  <script type="module" src="../js/pages/comecar.js"></script>
+</head>
+<body class="cm">
+
+  <header class="cm-topo">
+    <a class="cm-marca" href="../index.html">
+      <img src="../assets/img/logo-elotask.png" alt="" width="30" height="32">
+      <span>EloTask</span>
+    </a>
+    <!-- Os 3 traços mostram em que ecrã se está (o atual é mais comprido) -->
+    <div class="cm-pontos" aria-hidden="true" data-pontos>
+      <span></span><span></span><span></span>
+    </div>
+    <button class="cm-saltar" type="button" data-saltar>Fazer isto depois</button>
+  </header>
+
+  <main class="cm-pagina">
+
+    <!-- ===== Ecrã 1: já tens grupo? ===== -->
+    <section class="cm-ecra" data-ecra="escolher" aria-labelledby="t-escolher">
+      <span class="cm-icone" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.7-.3 4.8 1.4 5.5 4.4"/></svg>
+      </span>
+      <h1 class="cm-titulo" id="t-escolher">Olá, <span data-primeiro-nome>estudante</span>! Já tens grupo?</h1>
+      <p class="cm-texto">No EloTask cada trabalho académico vive dentro de um grupo. Cria o teu ou entra num para o qual foste convidado.</p>
+
+      <div class="cm-opcoes" role="radiogroup" aria-label="Como queres começar">
+        <button class="cm-opcao" type="button" role="radio" aria-checked="false" data-opcao="criar">
+          <span class="cm-opcao__icone cm-opcao__icone--roxo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <span class="cm-opcao__titulo">Criar um grupo</span>
+          <span class="cm-opcao__texto">Dá-lhe um nome e convida os teus colegas pelo email.</span>
+        </button>
+        <button class="cm-opcao" type="button" role="radio" aria-checked="false" data-opcao="convite">
+          <span class="cm-opcao__icone cm-opcao__icone--verde" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          </span>
+          <span class="cm-opcao__titulo">Fui convidado</span>
+          <span class="cm-opcao__texto" data-resumo-convites>A procurar convites…</span>
+        </button>
+      </div>
+
+      <p class="cm-ja-tenho" data-ja-tenho hidden></p>
+
+      <button class="botao cm-continuar" type="button" data-continuar disabled>Escolhe uma opção</button>
+    </section>
+
+    <!-- ===== Ecrã 2a: criar grupo ===== -->
+    <section class="cm-ecra" data-ecra="criar" aria-labelledby="t-criar" hidden>
+      <span class="cm-icone" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      </span>
+      <h1 class="cm-titulo" id="t-criar">Cria o teu grupo</h1>
+      <p class="cm-texto">Os colegas que convidares recebem o convite e entram no grupo quando o aceitarem.</p>
+
+      <form class="cartao cm-form formulario" data-form-criar novalidate>
+        <p class="aviso-erro" data-erro-criar role="alert" hidden></p>
+        <div class="campo">
+          <label for="cm-nome">Nome do grupo</label>
+          <input id="cm-nome" name="nome" type="text" maxlength="100" placeholder="Ex.: Grupo 09 · Sistemas Distribuídos" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="cm-descricao">Descrição <span class="opcional">(opcional)</span></label>
+          <input id="cm-descricao" name="descricao" type="text" maxlength="255" placeholder="Para que é este grupo?" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="cm-emails">Emails dos colegas <span class="opcional">(opcional)</span></label>
+          <textarea class="cm-emails" id="cm-emails" name="emails" placeholder="colega1@universidade.pt, colega2@universidade.pt"></textarea>
+          <p class="campo__ajuda">Separa os emails com vírgulas ou espaços. Também podes convidar mais tarde.</p>
+        </div>
+        <div class="cm-botoes">
+          <button class="botao botao--secundario" type="button" data-voltar>Voltar</button>
+          <button class="botao" type="submit">Criar grupo</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== Ecrã 2b: aceitar convite ===== -->
+    <section class="cm-ecra" data-ecra="convite" aria-labelledby="t-convite" hidden>
+      <span class="cm-icone cm-icone--verde" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      </span>
+      <h1 class="cm-titulo" id="t-convite">Os teus convites</h1>
+      <p class="cm-texto">Aceita o convite do grupo em que vais trabalhar.</p>
+      <ul class="cm-convites" data-lista-convites></ul>
+      <div class="cm-botoes cm-botoes--centro">
+        <button class="botao botao--secundario" type="button" data-voltar>Voltar</button>
+      </div>
+    </section>
+
+    <!-- ===== Ecrã 3: tudo pronto ===== -->
+    <section class="cm-ecra" data-ecra="pronto" aria-labelledby="t-pronto" hidden>
+      <span class="cm-icone cm-icone--verde" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>
+      </span>
+      <h1 class="cm-titulo" id="t-pronto">Tudo pronto!</h1>
+      <p class="cm-texto">Já estás no grupo <b data-nome-grupo></b>. A seguir podes:</p>
+      <ul class="cm-lista">
+        <li>Criar o projeto do trabalho, com o prazo de entrega</li>
+        <li>Dividir o trabalho em tarefas e atribuí-las aos colegas</li>
+        <li>Marcar a primeira reunião num horário livre para todos</li>
+      </ul>
+      <div class="cm-botoes cm-botoes--centro">
+        <a class="botao cm-continuar" href="dashboard.html?visita=1">Ir para o Início</a>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

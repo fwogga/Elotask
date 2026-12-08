@@ -8,7 +8,7 @@ const PASSOS = [
   { alvo: '.sidebar a[href="calendario.html"]', titulo: "Calendário", texto: "Todas as datas de entrega e reuniões num só sítio." },
   { alvo: '.sidebar a[href="progresso.html"]', titulo: "O meu progresso", texto: "Vê quanto já fizeste, o que está atrasado e usa o modo foco para estudar." },
   { alvo: '.sidebar a[href="mensagens.html"]', titulo: "Mensagens", texto: "Conversa com o grupo inteiro ou com um colega." },
-  { alvo: '.sidebar a[href="equipas.html"]', titulo: "Grupos", texto: "Convida colegas, aceita convites e troca de grupo." },
+  { alvo: '.sidebar a[href="equipas.html"]', titulo: "Equipas", texto: "Convida colegas, aceita convites e troca de equipa." },
   { alvo: "[data-atalhos]", titulo: "Atalhos", texto: "As ações mais usadas estão sempre aqui, no Início." },
 ];
 
