@@ -1,11 +1,16 @@
+// Calendário (calendario.html): junta reuniões, prazos de tarefas e eventos num só sítio.
+// Vistas de mês, semana e lista; filtro por projeto; painel "Próximos eventos" à direita;
+// criar, editar e apagar eventos. Atualiza-se sozinho a cada minuto.
 import { getReunioes, getTarefas, getEventos, criarEvento, editarEvento, apagarEvento, getProjetos } from "../api/client.js";
 import { esc, hora, chaveDia, diaRelativo, dataCurta, mesAno, paraData, abrirFormulario, confirmar, aviso, estaAtrasada } from "../comum.js";
 
 const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MAX_POR_DIA = 3;
 
-const estado = { vista: "mes", ref: new Date(), eventos: [], pessoais: [], projeto: "" };
 const ATUALIZAR_MS = 60000;
+
+// dados: respostas da API guardadas, para o filtro não ter de pedir tudo outra vez
+const estado = { vista: "mes", ref: new Date(), eventos: [], pessoais: [], projeto: "", dados: null };
 const TIPOS_EVENTO = [["evento", "Evento"], ["entrega", "Entrega"], ["apresentacao", "Apresentação"], ["estudo", "Sessão de estudo"], ["outro", "Outro"]];
 const corpo = document.querySelector("[data-corpo]");
 

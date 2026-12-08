@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Perfil: dados do estudante, editar, palavra-passe, foto, grupos e projetos. Lógica: js/pages/perfil.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,7 +24,10 @@
 
     <main class="conteudo" data-conteudo>
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Perfil</h1>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Perfil</h1>
+          <p class="subtitulo-pagina">Os teus dados de estudante. Carrega em «Editar perfil» para os alterar.</p>
+        </div>
       </header>
 
       <section class="cartao perfil" aria-label="Dados do perfil">
@@ -52,8 +56,8 @@
 
         <div class="separadores" role="tablist" aria-label="Secções do perfil">
           <button class="separador" type="button" role="tab" id="tab-info" aria-controls="painel-info" aria-selected="true">Informação pessoal</button>
-          <button class="separador" type="button" role="tab" id="tab-equipas" aria-controls="painel-equipas" aria-selected="false">Equipas</button>
-          <button class="separador" type="button" role="tab" id="tab-projetos" aria-controls="painel-projetos" aria-selected="false">Projetos</button>
+          <button class="separador" type="button" role="tab" id="tab-equipas" aria-controls="painel-equipas" aria-selected="false" tabindex="-1">Grupos</button>
+          <button class="separador" type="button" role="tab" id="tab-projetos" aria-controls="painel-projetos" aria-selected="false" tabindex="-1">Projetos</button>
         </div>
 
         <div role="tabpanel" id="painel-info" aria-labelledby="tab-info">

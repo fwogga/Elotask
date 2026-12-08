@@ -1,4 +1,5 @@
-// Documentos: lista com nome, formato, tamanho, autor e data; carregar, descarregar, mudar nome e apagar.
+// Documentos (documentos.html): tabela com nome, formato, tamanho, autor e data;
+// pesquisa, separadores e filtro por projeto; carregar, descarregar, mudar nome e apagar.
 import {
   getDocumentos,
   getProjetos,
@@ -165,7 +166,8 @@ function abrirCarregar(ficheiros) {
   envio.caixa.hidden = true;
   envio.erro.hidden = true;
   envio.botao.disabled = false;
-  if (estado.projeto) formCarregar.projetoId.value = estado.projeto;
+  // Começa no projeto que estás a filtrar (ou em "Pessoais"), e não na escolha da vez anterior
+  formCarregar.projetoId.value = estado.projeto;
   dialogoCarregar.showModal();
 }
 
@@ -311,6 +313,8 @@ async function iniciar() {
   estado.documentos = documentos;
   ligarEventos();
   render();
+  // ?carregar=1 (vindo de outra página): o browser só abre o seletor de ficheiros com um clique
+  // do utilizador, por isso o foco fica no botão "Carregar documento", pronto a carregar no Enter
   if (params.get("carregar")) document.querySelector("[data-carregar]").focus();
 }
 

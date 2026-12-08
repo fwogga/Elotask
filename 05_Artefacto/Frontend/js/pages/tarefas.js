@@ -1,3 +1,6 @@
+// Tarefas (tarefas.html): quadro Kanban com 3 colunas (Por fazer, Em progresso, Concluída).
+// Arrastar um cartão muda o estado; filtros por projeto, responsável, prioridade e estado;
+// barra de progresso por projeto; formulário para criar/editar com checklists.
 import {
   getTarefas,
   getProjetos,
@@ -43,7 +46,7 @@ function passaFiltros(t) {
 
 function cartao(t) {
   const prioridade = PRIORIDADES[t.prioridade] ?? PRIORIDADES.media;
-  const atrasada = t.estado !== "concluida" && estaAtrasada(t.prazo);
+  const atrasada = atrasadaT(t);
   const pessoas = t.responsaveis.map((id) => avatar(estado.pessoas.get(id), "sm")).join("");
 
   return `
@@ -399,8 +402,13 @@ async function iniciar() {
   ligarEventos();
   document.querySelector("[data-nova-tarefa]").hidden = !projetos.some((p) => gereProjeto(p.id));
 
-  // Links vindos de outras páginas: ?projeto=1 filtra, ?tarefa=3 abre a tarefa, ?nova=1 abre o formulário
+  // Links vindos de outras páginas: ?projeto=1 filtra, ?tarefa=3 abre a tarefa, ?nova=1 abre o formulário,
+  // ?pesquisa=texto já vem pesquisado (pesquisa do Início)
   const params = new URLSearchParams(location.search);
+  if (params.get("pesquisa")) {
+    document.getElementById("pesquisa").value = params.get("pesquisa");
+    filtros.texto = params.get("pesquisa").trim().toLowerCase();
+  }
   if (params.get("projeto")) {
     filtros.projeto = params.get("projeto");
     document.querySelector('[data-filtro="projeto"]').value = filtros.projeto;

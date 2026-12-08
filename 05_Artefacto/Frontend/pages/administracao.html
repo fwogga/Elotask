@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Painel de administração (SÓ ADMINISTRADORES). Lógica: js/pages/administracao.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,13 +23,20 @@
   <div class="app">
     <aside class="sidebar" data-sidebar data-ativo="administracao"></aside>
 
-    <main class="conteudo">
+    <!-- Escondido até o administracao.js confirmar que a pessoa é administradora -->
+    <main class="conteudo" data-so-admin hidden>
+      <!-- Separadores da área de administração (só administradores chegam aqui) -->
+      <nav class="admin-abas" aria-label="Área de administração">
+        <a href="administracao.html" aria-current="page">Painel</a>
+        <a href="estado.html">Arquitetura</a>
+      </nav>
+
       <header class="cabecalho-pagina">
-        <div>
+        <div class="cabecalho-pagina__textos">
           <h1 class="titulo-pagina">Painel de administração</h1>
+          <p class="subtitulo-pagina">Utilizadores, grupos e uso da plataforma.</p>
           <p class="admin-subtitulo" data-atualizado>A carregar…</p>
         </div>
-        <a class="botao botao--compacto botao--secundario" href="estado.html">Ver arquitetura</a>
       </header>
 
       <dl class="resumo-numeros" data-numeros></dl>
@@ -46,27 +54,40 @@
       </section>
 
       <section class="cartao admin-seccao" aria-labelledby="titulo-equipas">
-        <h2 class="admin-seccao__titulo" id="titulo-equipas">Equipas</h2>
+        <h2 class="admin-seccao__titulo" id="titulo-equipas">Grupos</h2>
         <div class="tabela"><table data-tabela-equipas></table></div>
       </section>
 
-      <section class="cartao admin-seccao" aria-labelledby="titulo-pessoas">
-        <h2 class="admin-seccao__titulo" id="titulo-pessoas">Utilizadores</h2>
-        <div class="tabela">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Pessoa</th>
-                <th scope="col">Email</th>
-                <th scope="col">Função</th>
-                <th scope="col">Perfil</th>
-                <th scope="col">Estado</th>
-              </tr>
-            </thead>
-            <tbody data-linhas></tbody>
-          </table>
-        </div>
-      </section>
+      <!-- Utilizadores: pesquisa + tabela; clicar numa linha abre a ficha à direita -->
+      <div class="admin-pessoas">
+        <section class="cartao admin-seccao" aria-labelledby="titulo-pessoas">
+          <div class="admin-seccao__cabecalho">
+            <h2 class="admin-seccao__titulo" id="titulo-pessoas">Utilizadores <span class="admin-contagem" data-contagem></span></h2>
+            <label class="pesquisa admin-pesquisa">
+              <img src="../assets/icons/search.svg" alt="" width="18" height="18">
+              <span class="sr-only">Pesquisar utilizadores</span>
+              <input type="search" placeholder="Nome ou email" data-pesquisa>
+            </label>
+          </div>
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Pessoa</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Perfil</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody data-linhas></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="cartao admin-ficha" data-ficha aria-live="polite">
+          <p class="vazio">Escolhe uma pessoa na tabela para ver a ficha.</p>
+        </aside>
+      </div>
 
       <div class="admin-dica" role="tooltip" data-dica hidden></div>
     </main>

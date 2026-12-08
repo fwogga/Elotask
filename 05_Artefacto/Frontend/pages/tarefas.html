@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Tarefas: quadro Kanban com filtros e formulário. Lógica: js/pages/tarefas.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,14 +24,17 @@
 
     <main class="conteudo conteudo--tarefas">
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Tarefas</h1>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Tarefas</h1>
+          <p class="subtitulo-pagina">Arrasta uma tarefa entre colunas para mudar o estado. Usa os filtros para ver só as tuas.</p>
+        </div>
         <form class="pesquisa pesquisa--contorno pesquisa--larga" role="search" data-pesquisa>
-          <img src="../assets/icons/search.svg" alt="" width="26" height="26">
+          <img src="../assets/icons/search.svg" alt="" width="18" height="18">
           <label class="sr-only" for="pesquisa">Pesquisar tarefas</label>
-          <input id="pesquisa" type="search" placeholder="Pesquisar tarefas...">
+          <input id="pesquisa" type="search" placeholder="Pesquisar tarefas…">
         </form>
         <button class="botao" type="button" data-nova-tarefa>
-          <img src="../assets/icons/plus.svg" alt="" width="26" height="26">
+          <img src="../assets/icons/plus.svg" alt="" width="18" height="18">
           Nova tarefa
         </button>
       </header>

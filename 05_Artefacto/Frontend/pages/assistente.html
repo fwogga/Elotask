@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Assistente IA: conversa com contexto de projeto. Lógica: js/pages/assistente.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +13,7 @@
 
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/pages/extras.css">
+  <link rel="stylesheet" href="../css/pages/assistente.css">
 
   <script type="module" src="../js/comum.js"></script>
   <script type="module" src="../js/pages/assistente.js"></script>
@@ -23,11 +24,11 @@
 
     <main class="conteudo">
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Assistente IA</h1>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Assistente IA</h1>
+          <p class="subtitulo-pagina">Tira dúvidas sobre os teus projetos, tarefas, prazos e reuniões. Só vê os dados a que tens acesso.</p>
+        </div>
       </header>
-      <p class="assistente__intro">
-        Tira dúvidas sobre os teus projetos, tarefas, prazos e reuniões. O assistente só vê os dados a que tens acesso.
-      </p>
 
       <div class="assistente-grelha">
         <section class="cartao assistente" aria-label="Conversa com o assistente">

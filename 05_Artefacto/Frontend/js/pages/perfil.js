@@ -1,4 +1,5 @@
-// Perfil: dados do estudante, edição, palavra-passe, foto, equipas e projetos.
+// Perfil (perfil.html): os teus dados, editar, palavra-passe, foto, grupos e projetos.
+// Com ?id=5 mostra o perfil de outro colega (só os dados e "Enviar mensagem").
 import {
   getUtilizadorAtual, getUtilizadores, conversaCom, atualizarPerfil, alterarPalavraPasse,
   enviarFotoPerfil, getEquipas, getProjetos,
@@ -28,15 +29,25 @@ function renderTopo(u) {
   $("[data-dados]").innerHTML = renderDados(u);
 }
 
+// Separadores: clicar mostra o painel; as setas ← → passam ao separador do lado
 function ligarSeparadores() {
   const separadores = [...document.querySelectorAll('[role="tab"]')];
-  for (const tab of separadores) {
-    tab.addEventListener("click", () => {
-      for (const t of separadores) {
-        const ativo = t === tab;
-        t.setAttribute("aria-selected", String(ativo));
-        document.getElementById(t.getAttribute("aria-controls")).hidden = !ativo;
-      }
+  const escolher = (tab) => {
+    for (const t of separadores) {
+      const ativo = t === tab;
+      t.setAttribute("aria-selected", String(ativo));
+      t.tabIndex = ativo ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !ativo;
+    }
+  };
+  for (const [i, tab] of separadores.entries()) {
+    tab.addEventListener("click", () => escolher(tab));
+    tab.addEventListener("keydown", (e) => {
+      const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!passo) return;
+      const outro = separadores[(i + passo + separadores.length) % separadores.length];
+      escolher(outro);
+      outro.focus();
     });
   }
 }
@@ -52,7 +63,7 @@ async function renderEquipasEProjetos(eu) {
         <span class="perfil__item-nome">${esc(e.nome)}</span>
         <span class="perfil__item-meta">${esc(e.papel)}${e.membros ? ` · ${e.membros} ${e.membros === 1 ? "membro" : "membros"}` : ""}</span>
       </a>
-    </li>`).join("") : '<li class="vazio">Ainda não fazes parte de nenhuma equipa. <a class="link" href="equipas.html">Ver equipas</a></li>';
+    </li>`).join("") : '<li class="vazio">Ainda não fazes parte de nenhum grupo. <a class="link" href="equipas.html">Ver grupos</a></li>';
 
   // Projetos em que participa (quando a lista de membros é conhecida) ou todos os que pode ver
   const meus = projetos.filter((p) => !p.membros?.length || p.membros.includes(eu.id) || p.gestorId === eu.id);
@@ -62,7 +73,7 @@ async function renderEquipasEProjetos(eu) {
     <li>
       <a class="perfil__item" href="projetos.html?id=${p.id}">
         <span class="perfil__item-nome">${esc(p.nome)}</span>
-        <span class="perfil__item-meta">${estado.rotulo} · ${p.progresso}% concluído</span>
+        <span class="perfil__item-meta">${estado.rotulo} · ${p.progresso ?? 0}% concluído</span>
       </a>
     </li>`;
   }).join("") : '<li class="vazio">Ainda não participas em nenhum projeto.</li>';
@@ -81,7 +92,7 @@ function editarPerfil(u) {
     validar: (d) => ({
       ...(d.nome && d.nome.length < 3 ? { nome: "O nome é demasiado curto." } : {}),
       ...(d.email && !EMAIL.test(d.email) ? { email: "Este email não parece válido." } : {}),
-      ...(d.telefone && !/^\+?[\d\s]{9,16}$/.test(d.telefone) ? { telefone: "Use só números, com ou sem indicativo." } : {}),
+      ...(d.telefone && !/^\+?[\d\s]{9,16}$/.test(d.telefone) ? { telefone: "Usa só números, com ou sem indicativo." } : {}),
       ...(d.numeroEstudante && !/^\d{4,12}$/.test(d.numeroEstudante) ? { numeroEstudante: "Só algarismos." } : {}),
     }),
     enviar: (d) => atualizarPerfil({ ...d, email: d.email.toLowerCase() }),
@@ -89,7 +100,7 @@ function editarPerfil(u) {
 }
 
 function mudarPalavraPasse() {
-  const regra = (v) => (v.length < 8 ? "Pelo menos 8 caracteres." : !/[A-Za-z]/.test(v) || !/\d/.test(v) ? "Use pelo menos uma letra e um número." : null);
+  const regra = (v) => (v.length < 8 ? "Pelo menos 8 caracteres." : !/[A-Za-z]/.test(v) || !/\d/.test(v) ? "Usa pelo menos uma letra e um número." : null);
   return abrirFormulario({
     titulo: "Alterar palavra-passe",
     rotuloBotao: "Alterar",
@@ -119,17 +130,22 @@ async function iniciar() {
   // Perfil de outra pessoa: só os dados e o botão para conversar
   if (outro) {
     document.title = `${u.nome} · EloTask`;
+    $(".subtitulo-pagina").textContent = `O perfil de ${u.nome.split(" ")[0]}, colega do teu grupo.`;
     $(".separadores").hidden = true;
     $("[data-mudar-foto]").hidden = true;
     $(".perfil__acoes").innerHTML = '<button class="botao botao--compacto" type="button" data-conversar>Enviar mensagem</button>';
     $("[data-conversar]").addEventListener("click", async () => {
-      location.href = `mensagens.html?c=${await conversaCom(u.id)}`;
+      try {
+        location.href = `mensagens.html?c=${await conversaCom(u.id)}`;
+      } catch (erro) {
+        aviso(erro.message);
+      }
     });
     return;
   }
 
   renderEquipasEProjetos(eu).catch(() => {
-    $("[data-equipas]").innerHTML = '<li class="erro-carregar">Não foi possível carregar as equipas.</li>';
+    $("[data-equipas]").innerHTML = '<li class="erro-carregar">Não foi possível carregar os grupos.</li>';
     $("[data-projetos]").innerHTML = '<li class="erro-carregar">Não foi possível carregar os projetos.</li>';
   });
 
@@ -169,6 +185,6 @@ iniciar().catch((erro) => {
   console.error(erro);
   $("[data-conteudo]").insertAdjacentHTML(
     "beforeend",
-    '<p class="erro-carregar" role="alert">Não foi possível carregar os dados. Tente novamente.</p>'
+    '<p class="erro-carregar" role="alert">Não foi possível carregar os dados. Tenta novamente.</p>'
   );
 });

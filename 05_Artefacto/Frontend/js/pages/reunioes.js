@@ -1,3 +1,5 @@
+// Reuniões (reunioes.html): próximas e passadas, agendar (com sugestão de horário pela IA,
+// que procura quando todos estão livres), ver o detalhe, mudar o estado e registar decisões.
 import {
   getReunioes,
   getProjetos,
@@ -279,11 +281,11 @@ async function sugerir() {
   const [h2, m2] = form.fim.value.split(":").map(Number);
   const duracaoMin = h2 * 60 + m2 - (h1 * 60 + m1);
   if (estado.participantes.length < 2) {
-    caixa.innerHTML = '<p class="campo__erro">Adicione primeiro os participantes.</p>';
+    caixa.innerHTML = '<p class="campo__erro">Adiciona primeiro os participantes.</p>';
     return;
   }
   if (!(duracaoMin >= 15)) {
-    caixa.innerHTML = '<p class="campo__erro">Escolha primeiro as horas de início e fim (pelo menos 15 minutos).</p>';
+    caixa.innerHTML = '<p class="campo__erro">Escolhe primeiro as horas de início e fim (pelo menos 15 minutos).</p>';
     return;
   }
   caixa.innerHTML = carregando("A procurar horários livres…");
@@ -301,7 +303,7 @@ async function sugerir() {
       : `<p class="sugerir-horario__ajuda">Não há nenhum horário livre para todos. ${esc(r.motivo ?? "")}</p>`;
   } catch (erro) {
     const limite = /muitos pedidos|limite|429/i.test(erro.message);
-    caixa.innerHTML = `<p class="campo__erro">${limite ? "Demasiados pedidos à IA. Espere um pouco e tente outra vez." : esc(erro.message)}</p>`;
+    caixa.innerHTML = `<p class="campo__erro">${limite ? "Demasiados pedidos à IA. Espera um pouco e tenta outra vez." : esc(erro.message)}</p>`;
   }
 }
 
@@ -403,17 +405,22 @@ async function abrirDetalhe(id) {
       }
       return;
     }
-    if (alvo.dataset.mudarEstado) {
-      await alterarEstadoReuniao(r.id, alvo.dataset.mudarEstado);
-      r.estado = alvo.dataset.mudarEstado;
+    // Começar/concluir, validar decisões e gerar resumo: no fim, a janela é redesenhada
+    try {
+      if (alvo.dataset.mudarEstado) {
+        await alterarEstadoReuniao(r.id, alvo.dataset.mudarEstado);
+        r.estado = alvo.dataset.mudarEstado;
+      }
+      if (alvo.dataset.decisao) await validarDecisao(alvo.dataset.decisao, alvo.dataset.estado);
+      if (alvo.dataset.gerarResumo !== undefined) {
+        alvo.disabled = true;
+        await gerarResumo(r.id, janela.querySelector("[data-notas]").value).finally(() => (alvo.disabled = false));
+        aviso("Resumo gerado.");
+      }
+      if (alvo.dataset.mudarEstado || alvo.dataset.decisao || alvo.dataset.gerarResumo !== undefined) await desenhar();
+    } catch (erro) {
+      aviso(erro.message);
     }
-    if (alvo.dataset.decisao) await validarDecisao(alvo.dataset.decisao, alvo.dataset.estado);
-    if (alvo.dataset.gerarResumo !== undefined) {
-      alvo.disabled = true;
-      await gerarResumo(r.id, janela.querySelector("[data-notas]").value).finally(() => (alvo.disabled = false));
-      aviso("Resumo gerado.");
-    }
-    if (alvo.dataset.mudarEstado || alvo.dataset.decisao || alvo.dataset.gerarResumo !== undefined) await desenhar();
   });
 }
 

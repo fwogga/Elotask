@@ -1,3 +1,7 @@
+// Projetos (projetos.html): duas vistas na mesma página.
+// - Lista: cartões dos projetos, com filtros Ativos / Concluídos / Arquivados / Todos.
+// - Detalhe (projetos.html?id=N): membros, tarefas, documentos, reuniões e sugestões da IA;
+//   o gestor do projeto pode editar e arquivar.
 import {
   getProjetos,
   getProjeto,
@@ -82,10 +86,10 @@ async function formularioProjeto(projeto = null) {
       opcoes: Object.entries(ESTADOS_PROJETO).map(([v, e]) => [v, e.rotulo]) });
   } else {
     const equipas = await getEquipas();
-    campos.splice(2, 0, { nome: "equipaId", rotulo: "Equipa (grupo)", tipo: "select", obrigatorio: true,
+    campos.splice(2, 0, { nome: "equipaId", rotulo: "Grupo", tipo: "select", obrigatorio: true,
       valor: (equipas.find((e) => e.ultima) ?? equipas[0])?.id ?? "",
-      opcoes: [["", "Escolha a equipa…"], ...equipas.map((e) => [e.id, e.nome])],
-      ajuda: "Os membros da equipa passam a fazer parte do projeto." });
+      opcoes: [["", "Escolhe o grupo…"], ...equipas.map((e) => [e.id, e.nome])],
+      ajuda: "Os membros do grupo passam a fazer parte do projeto." });
   }
   return abrirFormulario({
     titulo: projeto ? "Editar projeto" : "Novo projeto académico",
@@ -258,7 +262,7 @@ async function mostrarDetalhe(id) {
     : "Sem datas definidas";
   const equipas = await getEquipas().catch(() => []);
   const equipa = projeto.equipa ?? equipas.find((e) => e.id === projeto.equipaId)?.nome;
-  document.querySelector("[data-equipa]").textContent = equipa ? equipa : "Sem equipa associada";
+  document.querySelector("[data-equipa]").textContent = equipa ?? "Sem grupo associado";
 
   // Atalhos para as outras páginas, já filtradas por este projeto
   const ir = { tarefas: `tarefas.html?projeto=${projeto.id}`, documentos: `documentos.html?projeto=${projeto.id}`,

@@ -1,11 +1,7 @@
-/* Ecrã Projetos (lista e visão geral de um projeto) */
-
-.conteudo--projetos {
-  padding: 28px 31px 40px 28px;
-}
+/* Ecrã Projetos: lista de projetos (com filtros) e visão geral de um projeto (?id=N) */
 
 .projetos-lista {
-  margin-top: 34px;
+  margin-top: 24px;
 }
 
 /* --- Topo do projeto ----------------------------------------------------- */
@@ -13,11 +9,7 @@
 .projeto-topo {
   display: flex;
   align-items: center;
-  gap: 29px;
-}
-
-.projeto-topo .titulo-pagina {
-  font-size: 40px;
+  gap: 24px;
 }
 
 .botao-voltar {
@@ -36,11 +28,12 @@
   background: var(--fundo-ativo);
 }
 
+/* Recuo de 80px para alinhar com o título (botão voltar 56px + espaço 24px) */
 .projeto-meta {
   display: flex;
   align-items: center;
-  gap: 32px;
-  padding: 24px 0 0 85px;
+  gap: 28px;
+  padding: 20px 0 0 80px;
 }
 
 .projeto-meta__estado {
@@ -63,49 +56,21 @@
   color: var(--texto-secundario);
 }
 
-/* Os separadores deste ecrã são sublinhados, sem fundo */
+/* Os separadores usam o estilo comum (app.css); aqui só o espaço por cima */
 .conteudo--projetos .separadores {
-  margin-top: 30px;
-  gap: 0;
-}
-
-.conteudo--projetos .separador {
-  padding: 18px 26px 17px;
-  font-size: var(--texto-lg);
-  color: var(--texto-secundario);
-}
-
-.conteudo--projetos .separador:first-child {
-  padding-left: 18px;
-}
-
-.conteudo--projetos .separador[aria-selected="true"] {
-  background: none;
-  font-weight: var(--peso-semibold);
-  color: var(--cor-primaria);
-}
-
-.conteudo--projetos .separador[aria-selected="true"]::after {
-  left: 18px;
-  right: 26px;
-  height: 3px;
-  background: var(--cor-primaria);
-}
-
-.conteudo--projetos .separador:not(:first-child)[aria-selected="true"]::after {
-  left: 26px;
+  margin-top: 28px;
 }
 
 /* --- Painéis ------------------------------------------------------------- */
 
 .painel {
-  margin-top: 29px;
+  margin-top: 28px;
 }
 
 .painel--geral {
   display: grid;
   grid-template-columns: minmax(0, 785fr) minmax(0, 501fr);
-  gap: 31px;
+  gap: 28px;
   align-items: start;
 }
 
@@ -133,7 +98,7 @@
   display: flex;
   align-items: center;
   gap: var(--esp-4);
-  font-size: 24px;
+  font-size: var(--texto-2xl);
   font-weight: var(--peso-bold);
 }
 
@@ -151,6 +116,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  margin-top: 16px;
   padding-left: 6px;
 }
 
@@ -237,7 +203,7 @@
 }
 
 .membro__nome {
-  font-size: var(--texto-xl);
+  font-size: var(--texto-lg);
   font-weight: var(--peso-medio);
 }
 
@@ -331,6 +297,7 @@
 
 /* --- Detalhe: ações do gestor, atalhos e números ------------------------------ */
 
+/* O título ocupa o espaço livre e empurra os botões do gestor para a direita */
 .projeto-topo .titulo-pagina {
   flex: 1;
 }
@@ -396,10 +363,10 @@
   color: var(--estado-erro);
 }
 
-/* Deixa espaço para o sino fixo no canto superior direito */
-.projeto-topo__acoes,
-.cabecalho-pagina--acoes .botao {
-  margin-right: 76px;
+/* Deixa espaço para o sino fixo no canto superior direito
+   (o .cabecalho-pagina da lista já reserva esse espaço no app.css) */
+.projeto-topo__acoes {
+  margin-right: var(--espaco-sino);
 }
 
 @media (max-width: 600px) {

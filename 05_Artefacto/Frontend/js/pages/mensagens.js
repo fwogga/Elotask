@@ -1,3 +1,6 @@
+// Mensagens (mensagens.html): lista de conversas à esquerda e conversa aberta à direita.
+// Conversas de grupo (canais) e individuais, anexos, partilha de documentos e tempo real
+// com Socket.IO (sem tempo real, volta a perguntar ao servidor de 5 em 5 segundos).
 import {
   getConversas,
   getMensagens,
@@ -20,6 +23,7 @@ import {
 
 // Sem tempo real (ou com o tempo real ligado a outro servidor) a conversa aberta é relida a cada 5 s
 const ATUALIZAR_MS = 5000;
+// Mensagens que estão no ecrã: servem para ver se chegaram novas e para encontrar os anexos
 let mensagensAtuais = [];
 
 // Conversas e canais estão na mesma lista; a chave ("c3" ou "k3") distingue-os
@@ -108,7 +112,7 @@ function htmlMensagem(m) {
     </li>`;
 }
 
-// participantes e horas aparecem no cabeçalho e em cada mensagem
+// Desenha a conversa aberta: cabeçalho (nome, membros, videochamada) e mensagens separadas por dia
 async function renderConversa({ silencioso = false } = {}) {
   const c = ativa();
   const mensagens = await getMensagens(c.id, c.canal);
@@ -157,6 +161,7 @@ async function abrirConversa(id) {
 // Se o envio falhar, o texto volta para a caixa para se poder tentar de novo
 async function enviar(dados) {
   const c = ativa();
+  if (!c) return aviso("Escolhe primeiro uma conversa.");
   const botao = compositor.querySelector("[type=submit]");
   botao.disabled = true;
   let mensagem;
@@ -189,9 +194,13 @@ function ligarEventos() {
       { nome: "descricao", rotulo: "Descrição", tipo: "textarea" },
     ], "Criar canal");
     if (!dados) return;
-    const id = await criarCanal(dados);
-    estado.conversas = [...(await getCanais()), ...estado.conversas.filter((c) => !c.canal)];
-    await abrirConversa(`k${id}`);
+    try {
+      const id = await criarCanal(dados);
+      estado.conversas = [...(await getCanais()), ...estado.conversas.filter((c) => !c.canal)];
+      await abrirConversa(`k${id}`);
+    } catch (erro) {
+      aviso(`Não foi possível criar o canal: ${erro.message}`);
+    }
   });
 
   document.querySelector("[data-pesquisa]").addEventListener("submit", (e) => e.preventDefault());
@@ -204,6 +213,7 @@ function ligarEventos() {
     e.preventDefault();
     const texto = compositor.mensagem.value.trim();
     if (!texto) return;
+    if (!ativa()) return aviso("Escolhe primeiro uma conversa.");
     compositor.mensagem.value = "";
     await enviar({ texto });
     compositor.mensagem.focus();
@@ -249,7 +259,7 @@ async function partilharDocumento() {
     titulo: "Partilhar documento",
     rotuloBotao: "Partilhar",
     campos: [{ nome: "id", rotulo: "Documento", tipo: "select", obrigatorio: true,
-      opcoes: [["", "Escolha um documento…"], ...documentos.map((d) => [d.id, `${d.nome}${d.projetoId ? ` · ${nomes.get(d.projetoId)?.nome ?? ""}` : ""}`])] }],
+      opcoes: [["", "Escolhe um documento…"], ...documentos.map((d) => [d.id, `${d.nome}${d.projetoId ? ` · ${nomes.get(d.projetoId)?.nome ?? ""}` : ""}`])] }],
   });
   if (!escolha) return;
   const d = documentos.find((x) => String(x.id) === escolha.id);

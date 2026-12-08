@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Projetos: lista e detalhe (?id=N). Lógica: js/pages/projetos.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,8 +26,14 @@
       <!-- Sem ?id= na URL: lista de projetos -->
       <section data-vista="lista" hidden>
         <header class="cabecalho-pagina cabecalho-pagina--acoes">
-          <h1 class="titulo-pagina">Projetos</h1>
-          <button class="botao botao--compacto" type="button" data-novo-projeto>+ Novo projeto</button>
+          <div class="cabecalho-pagina__textos">
+            <h1 class="titulo-pagina">Projetos</h1>
+            <p class="subtitulo-pagina">Os trabalhos do teu grupo. Abre um projeto para ver as tarefas, documentos e reuniões.</p>
+          </div>
+          <button class="botao botao--compacto" type="button" data-novo-projeto>
+            <img src="../assets/icons/plus.svg" alt="" width="18" height="18">
+            Novo projeto
+          </button>
         </header>
         <div class="filtros-projetos" role="group" aria-label="Mostrar projetos">
           <button class="filtro-chip" type="button" data-filtro="ativos" aria-pressed="true">Ativos</button>
@@ -100,7 +107,7 @@
           <div class="projeto-lateral">
             <article class="cartao projeto-bloco projeto-bloco--compacto">
               <h2 class="projeto-bloco__titulo">
-                <img src="../assets/icons/users.svg" alt="" width="30" height="30"> Membros da equipa
+                <img src="../assets/icons/users.svg" alt="" width="30" height="30"> Membros do grupo
               </h2>
               <ul class="membros" data-membros-resumo></ul>
             </article>

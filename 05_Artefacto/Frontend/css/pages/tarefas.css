@@ -1,34 +1,23 @@
-/* Ecrã Tarefas (quadro Kanban) */
-
-.conteudo--tarefas {
-  padding: 40px 28px 40px 34px;
-}
-
-.cabecalho-pagina .titulo-pagina {
-  font-size: 46px;
-  color: var(--texto-titulo);
-}
+/* Ecrã Tarefas (quadro Kanban): colunas, cartões, checklists e progresso por projeto */
 
 .pesquisa--larga {
-  width: 589px;
-  height: 58px;
-  gap: 18px;
+  width: 360px;
 }
 
 .quadro {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  gap: 18px;
   align-items: start;
-  margin-top: 34px;
+  margin-top: 28px;
 }
 
 .coluna {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   min-height: 240px;
-  padding: 0 12px 14px;
+  padding: 0 10px 10px;
   border: 1px solid var(--borda);
   border-radius: var(--raio-icone);
   background: var(--fundo-coluna);
@@ -45,8 +34,8 @@
 }
 
 .coluna__titulo {
-  padding: 24px 8px 12px 10px;
-  font-size: 26px;
+  padding: 16px 8px 6px;
+  font-size: var(--texto-lg);
   font-weight: var(--peso-semibold);
 }
 
@@ -80,14 +69,15 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 20px 20px 24px;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
   cursor: grab;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .tarefa-cartao:hover {
-  box-shadow: 0 6px 16px rgba(80, 22, 137, 0.12);
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-elevada);
 }
 
 .tarefa-cartao--a-arrastar {
@@ -95,8 +85,9 @@
 }
 
 .tarefa-cartao__titulo {
-  font-size: 21px;
+  font-size: var(--texto-md);
   font-weight: var(--peso-semibold);
+  line-height: 1.35;
 }
 
 /* O botão cobre o cartão todo, para se poder abrir com clique ou teclado */
@@ -121,25 +112,28 @@
 .tarefa-cartao__prazo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 17px;
+  gap: 6px;
+  font-size: var(--texto-sm);
   color: var(--texto-secundario);
 }
 
-.tarefa-cartao__projeto {
-  gap: 12px;
+.tarefa-cartao__projeto img,
+.tarefa-cartao__prazo img {
+  width: 16px;
+  height: 16px;
 }
 
 .tarefa-cartao__rodape {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 12px;
   margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divisoria);
 }
 
 .tarefa-cartao__rodape .etiqueta {
   margin-left: auto;
-  padding: 6px 22px;
 }
 
 .tarefa-cartao__prazo--atrasada {
@@ -150,12 +144,6 @@
 .coluna--concluida .tarefa-cartao__titulo {
   text-decoration: line-through;
   text-decoration-color: rgba(48, 12, 84, 0.35);
-}
-
-@media (max-width: 1400px) {
-  .pesquisa--larga {
-    width: 360px;
-  }
 }
 
 @media (max-width: 1100px) {

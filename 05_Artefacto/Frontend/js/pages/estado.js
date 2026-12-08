@@ -1,5 +1,9 @@
+// Arquitetura (estado.html) — só para administradores, no separador "Arquitetura".
+// Desenha o esquema da arquitetura distribuída em SVG (balanceadores, frontends, servidores,
+// IA e bases de dados) e pinta cada peça com o estado que o monitor devolve (de 3 em 3 s).
+// Clicar numa peça mostra os detalhes; "Pausar" para as atualizações.
 import { getMonitor, getQuemResponde } from "../api/client.js";
-import { esc } from "../comum.js";
+import { esc, exigirAdmin } from "../comum.js";
 
 const INTERVALO_MS = 3000;
 
@@ -28,11 +32,12 @@ const LIGACOES = [
   ["servidor1", "db2", "reserva"], ["servidor2", "db2", "reserva"],
 ];
 
-let dados = null;
-let quem = {};
-let selecionado = null;
+let dados = null;        // resposta do monitor: estado de cada peça e IPs
+let quem = {};           // que frontend e que servidor responderam a este browser
+let selecionado = null;  // peça escolhida (mostrada no painel de detalhes)
 let pausado = false;
 
+// Estado de uma peça: classe da cor (ok / aviso / falha) e o texto por baixo do nome
 function estadoNo(id) {
   if (id === "browser") return { classe: "ok", texto: "Este computador" };
   const n = dados?.nos?.[id];
@@ -51,7 +56,10 @@ function estadoNo(id) {
 // Nome do contentor que corresponde a um IP (os balanceadores mostram IPs)
 const nomeDoIp = (ip) => Object.entries(dados?.ips ?? {}).find(([, v]) => v === ip)?.[0];
 
+// Ligações por onde passam os pedidos deste browser (ficam animadas).
+// Sem dados do monitor não se sabe o caminho, por isso nenhuma fica animada.
 function caminhoAtivo() {
+  if (!dados) return { ativos: new Set(), servidor: null, frontend: null };
   const servidor = nomeDoIp(quem.servidor);
   const frontend = nomeDoIp(quem.frontend);
   const ativos = new Set(["browser>balanceador-frontend", "browser>balanceador-backend"]);
@@ -65,6 +73,7 @@ function caminhoAtivo() {
   return { ativos, servidor, frontend };
 }
 
+// Linha entre duas peças: em "L" (desce, vai para o lado, desce) ou reta se estão à mesma altura
 function linha(a, b, tipo, ativo) {
   const A = NOS[a], B = NOS[b];
   const y1 = A.y + ALTURA / 2, y2 = B.y - ALTURA / 2;
@@ -73,9 +82,10 @@ function linha(a, b, tipo, ativo) {
     ? `M${A.x + (B.x > A.x ? A.l / 2 : -A.l / 2)} ${A.y}H${B.x + (B.x > A.x ? -B.l / 2 : B.l / 2)}`
     : `M${A.x} ${y1}V${(y1 + y2) / 2}H${B.x}V${y2}`;
   const classes = ["arq-ligacao", ativo ? "arq-ligacao--ativa" : "", tipo === "reserva" ? "arq-ligacao--reserva" : ""].join(" ");
-  return `<path class="${classes}" d="${d}"${tipo === "reserva" ? ' stroke-dasharray="2 5"' : ""}/>`;
+  return `<path class="${classes}" d="${d}"/>`;
 }
 
+// Caixa de uma peça: ícone (✓ ! ✕), nome e estado. Focável e clicável.
 function no(id) {
   const n = NOS[id];
   const e = estadoNo(id);
@@ -90,6 +100,7 @@ function no(id) {
     </g>`;
 }
 
+// Redesenha o SVG inteiro: ligações, setas de replicação entre as BDs e as caixas
 function desenhar() {
   const { ativos } = caminhoAtivo();
   const replicacaoOk = (id) => dados?.nos?.[id]?.replicacao?.io && dados.nos[id].replicacao.sql;
@@ -113,6 +124,7 @@ function desenhar() {
     </svg>`;
 }
 
+// Os três números do topo
 function resumo() {
   const ids = Object.keys(NOS).filter((id) => id !== "browser");
   const ok = ids.filter((id) => estadoNo(id).classe === "ok").length;
@@ -126,6 +138,7 @@ function resumo() {
     .map(([rotulo, valor]) => `<div class="cartao"><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>`).join("");
 }
 
+// Painel de detalhes da peça escolhida: o papel dela e os números que o monitor devolve
 function painel() {
   const el = document.querySelector("[data-painel]");
   if (!selecionado) return;
@@ -158,7 +171,9 @@ async function atualizar() {
     estado.textContent = `Atualizado às ${new Date(dados.gerado_em).toLocaleTimeString("pt-PT")} · de ${INTERVALO_MS / 1000} em ${INTERVALO_MS / 1000} segundos`;
   } catch (erro) {
     dados = null;
-    estado.textContent = erro.message;
+    estado.textContent = /failed to fetch|networkerror/i.test(erro.message)
+      ? "Não foi possível ligar ao monitor. O backend está a correr?"
+      : erro.message;
   }
   desenhar();
   resumo();
@@ -190,5 +205,11 @@ document.querySelector("[data-pausar]").addEventListener("click", (e) => {
   if (!pausado) atualizar();
 });
 
-atualizar();
-setInterval(atualizar, INTERVALO_MS);
+// Só administradores: os outros são mandados para o Início antes de se ligar ao monitor
+exigirAdmin().then((admin) => {
+  if (!admin) return;
+  document.querySelector("[data-so-admin]").hidden = false;
+  atualizar();
+  // Com o separador escondido não vale a pena perguntar ao monitor
+  setInterval(() => !document.hidden && atualizar(), INTERVALO_MS);
+});

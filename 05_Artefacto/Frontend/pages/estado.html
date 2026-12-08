@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Arquitetura distribuída (SÓ ADMINISTRADORES, separador da administração). Lógica: js/pages/estado.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,10 +23,18 @@
   <div class="app">
     <aside class="sidebar" data-sidebar data-ativo="estado"></aside>
 
-    <main class="conteudo">
+    <!-- Escondido até o estado.js confirmar que a pessoa é administradora -->
+    <main class="conteudo" data-so-admin hidden>
+      <!-- Separadores da área de administração (só administradores chegam aqui) -->
+      <nav class="admin-abas" aria-label="Área de administração">
+        <a href="administracao.html">Painel</a>
+        <a href="estado.html" aria-current="page">Arquitetura</a>
+      </nav>
+
       <header class="cabecalho-pagina">
-        <div>
+        <div class="cabecalho-pagina__textos">
           <h1 class="titulo-pagina">Arquitetura distribuída</h1>
+          <p class="subtitulo-pagina">O estado de cada peça do sistema e o caminho que este browser está a usar.</p>
           <p class="admin-subtitulo" data-atualizado aria-live="polite">A ligar ao monitor…</p>
         </div>
         <button class="botao botao--compacto botao--secundario" type="button" data-pausar aria-pressed="false">Pausar</button>
@@ -41,12 +50,12 @@
             <span class="arq-legenda__aviso">Com problemas</span>
             <span class="arq-legenda__falha">Em baixo</span>
           </div>
-          <p class="nota">Linha animada: o caminho que este browser está a usar. Clique numa peça para ver os detalhes.</p>
+          <p class="nota">Linha animada: o caminho que este browser está a usar. Clica numa peça para ver os detalhes.</p>
         </section>
 
         <aside class="cartao arq__painel" data-painel aria-live="polite">
           <h2>Detalhes</h2>
-          <p>Clique numa peça do esquema.</p>
+          <p>Clica numa peça do esquema.</p>
         </aside>
       </div>
     </main>

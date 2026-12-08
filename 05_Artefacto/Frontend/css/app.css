@@ -1384,4 +1384,38 @@ body .eq-topo {
   .dialogo .formulario > .campo {
     grid-column: 1 / -1;
   }
+} 
+/* ==========================================================================
+   Visita guiada (js/visita.js)
+   ========================================================================== */
+
+/* Anel à volta do elemento destacado; a sombra gigante escurece o resto do ecrã */
+.visita-anel {
+  position: fixed;
+  z-index: 1000;
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--cor-destaque), 0 0 0 9999px rgba(20, 6, 46, 0.6);
+  pointer-events: none;
+  transition: all 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.visita-balao {
+  position: fixed;
+  z-index: 1001;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(20, 6, 46, 0.35);
+  transition: top 0.35s cubic-bezier(0.2, 0.7, 0.3, 1), left 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.visita-balao__contador { font-size: 12px; font-weight: var(--peso-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cor-primaria); }
+.visita-balao__titulo { margin-top: 4px; font-size: var(--texto-xl); font-weight: var(--peso-bold); }
+.visita-balao__texto { margin-top: 6px; font-size: var(--texto-md); line-height: 1.55; color: var(--texto-corpo); }
+.visita-balao__botoes { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .visita-anel, .visita-balao { transition: none; }
 }

@@ -1,49 +1,65 @@
-/* Ecrãs Reuniões e Agendar reunião */
-
-.conteudo--reunioes {
-  padding: 33px 35px 40px 31px;
-}
+/* Ecrã Reuniões (reunioes.html): lista, janela "Agendar reunião" e detalhe */
 
 /* --- Lista de reuniões --------------------------------------------------- */
 
 .lista-reunioes {
-  margin-top: 28px;
-  border-color: #efe7f7;
-  border-radius: var(--raio-icone);
+  margin-top: 24px;
+  border-color: var(--borda);
+  border-radius: var(--raio-cartao);
 }
 
 .lista-reunioes > li + li {
   border-top: 1px solid var(--divisoria);
 }
 
+/* Ícone | título, hora e local | projeto | participantes */
 .reuniao-linha {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) minmax(0, 260px) auto;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(0, 240px) auto;
   align-items: center;
-  gap: 28px;
-  min-height: 148px;
-  padding: 0 44px 0 32px;
+  gap: 20px;
+  padding: 20px 24px;
+  transition: background-color var(--transicao);
+}
+
+.reuniao-linha:hover {
+  background: #fcfaff;
 }
 
 .reuniao-linha__icone {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
+  width: 52px;
+  height: 52px;
   border-radius: var(--raio-icone);
   background: #f4ebfd;
 }
 
 .reuniao-linha__titulo {
-  font-size: 22px;
+  font-size: var(--texto-lg);
   font-weight: var(--peso-semibold);
-  color: var(--texto-forte);
+  color: var(--texto-titulo);
+}
+
+/* O título é um botão (abre o detalhe), mas parece texto normal */
+.reuniao-linha__abrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reuniao-linha__abrir:hover {
+  color: var(--cor-primaria);
 }
 
 .reuniao-linha__quando {
-  margin-top: 11px;
-  font-size: 19px;
-  color: #9678b4;
+  margin-top: 4px;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
 }
 
 .reuniao-linha__local {
@@ -65,55 +81,56 @@
 .reuniao-linha__participantes {
   display: flex;
   align-items: center;
-  gap: var(--esp-3);
-  font-size: 19px;
-  color: #956ebc;
+  gap: var(--esp-2);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
 }
 
 .reuniao-linha__participantes {
-  gap: 8px;
   white-space: nowrap;
 }
 
+/* Avatares sobrepostos */
 .reuniao-linha .pilha-avatares .avatar {
-  width: 44px;
-  height: 44px;
-  font-size: 14px;
-  border-width: 2.5px;
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+  border-width: 2px;
 }
 
 .reuniao-linha .pilha-avatares > * + * {
-  margin-left: -12px;
+  margin-left: -10px;
 }
 
+/* Bolinha "+2" quando há mais pessoas do que avatares */
 .avatar--mais {
   background: #f4ebfd;
   color: #8830e0;
   font-size: var(--texto-xs);
 }
 
-/* --- Agendar reunião ----------------------------------------------------- */
-
-.dialogo--largo .dialogo__titulo {
-  margin-bottom: 0;
-}
+/* --- Janela "Agendar reunião" -------------------------------------------- */
 
 .dialogo--largo {
   width: min(1100px, calc(100vw - 32px));
 }
 
-.agendar__nota,
-.agendar__instrucao {
-  font-size: var(--texto-sm);
-  color: #9678b4;
+.dialogo--largo .dialogo__titulo {
+  margin-bottom: 0;
 }
 
+/* "Define os detalhes…" à esquerda, "* Campos obrigatórios" à direita */
 .agendar__instrucao {
   display: flex;
   justify-content: space-between;
   gap: var(--esp-4);
   margin-top: 6px;
   font-size: var(--texto-md);
+  color: #9678b4;
+}
+
+.agendar__nota {
+  font-size: var(--texto-sm);
 }
 
 .agendar__horas {
@@ -122,6 +139,7 @@
   gap: 24px;
 }
 
+/* Campo "Local" com o ícone de vídeo lá dentro, à direita */
 .campo__com-icone {
   position: relative;
 }
@@ -167,6 +185,7 @@
   border-color: var(--estado-erro);
 }
 
+/* As etiquetas ficam na mesma linha que o "Adicionar" */
 .participantes__escolhidos {
   display: contents;
 }
@@ -174,7 +193,7 @@
 .participante {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-2);
   height: 40px;
   padding: 0 12px 0 4px;
   border-radius: 20px;
@@ -218,7 +237,7 @@
   margin-left: auto;
 }
 
-/* select sem aspeto de caixa, para parecer o link "+ Adicionar participantes" do Figma */
+/* select sem aspeto de caixa, para parecer o link "+ Adicionar participantes" */
 .campo .participantes__adicionar select {
   min-height: 40px;
   padding: 0 0 0 27px;
@@ -236,6 +255,46 @@
   pointer-events: none;
 }
 
+/* Sugerir horário (IA) */
+.sugerir-horario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.sugerir-horario .botao {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.sugerir-horario__ajuda,
+.sugerir-horario__titulo {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.sugerir-horario__opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin-top: var(--esp-2);
+}
+
+/* Cada horário sugerido é um "chip" clicável */
+.sugerir-horario .filtro-chip {
+  padding: 8px 16px;
+  border: 1px solid var(--cor-primaria);
+  border-radius: var(--raio-pilula);
+  background: var(--fundo-icone);
+  color: var(--cor-primaria);
+  font: inherit;
+  font-size: var(--texto-sm);
+  cursor: pointer;
+}
+
+/* Rodapé: informação à esquerda, Cancelar e Agendar à direita */
 .agendar__acoes {
   display: flex;
   align-items: center;
@@ -253,10 +312,6 @@
   color: #9678b4;
 }
 
-.agendar__duracao {
-  font-size: 14px;
-}
-
 .agendar__acoes .botao {
   min-height: 53px;
   border-radius: 10px;
@@ -266,44 +321,7 @@
   width: 146px;
 }
 
-@media (max-width: 1200px) {
-  .reuniao-linha {
-    grid-template-columns: 68px minmax(0, 1fr);
-    padding: 24px;
-    row-gap: 12px;
-  }
-
-  .reuniao-linha__projeto,
-  .reuniao-linha__participantes {
-    grid-column: 2;
-  }
-}
-
-@media (max-width: 760px) {
-  .agendar__acoes {
-    flex-wrap: wrap;
-  }
-
-  .agendar__info {
-    flex-basis: 100%;
-  }
-}
-
-/* --- Detalhe da reunião ---------------------------------------------------- */
-
-.reuniao-linha__abrir {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.reuniao-linha__abrir:hover {
-  color: var(--cor-primaria);
-}
+/* --- Detalhe da reunião (janela) ----------------------------------------- */
 
 .detalhe__texto {
   margin-top: var(--esp-3);
@@ -333,45 +351,28 @@
   margin-top: var(--esp-4);
 }
 
-/* --- Sugerir horário (IA) ----------------------------------------------------- */
+/* --- Ecrãs mais estreitos ------------------------------------------------ */
 
-.sugerir-horario {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
+/* Projeto e participantes passam para baixo do título */
+@media (max-width: 1200px) {
+  .reuniao-linha {
+    grid-template-columns: 52px minmax(0, 1fr);
+    row-gap: 12px;
+    padding: 24px;
+  }
+
+  .reuniao-linha__projeto,
+  .reuniao-linha__participantes {
+    grid-column: 2;
+  }
 }
 
-.sugerir-horario .botao {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-2);
-}
+@media (max-width: 760px) {
+  .agendar__acoes {
+    flex-wrap: wrap;
+  }
 
-.sugerir-horario__ajuda,
-.sugerir-horario__titulo {
-  font-size: var(--texto-xs);
-  color: var(--texto-secundario);
-}
-
-.sugerir-horario__opcoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2);
-  margin-top: var(--esp-2);
-}
-
-.sugerir-horario .filtro-chip {
-  padding: 8px 16px;
-  border: 1px solid var(--cor-primaria);
-  border-radius: 999px;
-  background: var(--fundo-icone);
-  color: var(--cor-primaria);
-  font: inherit;
-  font-size: var(--texto-sm);
-  cursor: pointer;
-}
-
-.detalhe__acoes {
-  flex-wrap: wrap;
+  .agendar__info {
+    flex-basis: 100%;
+  }
 }

@@ -8,7 +8,7 @@ import {
   getEquipas,
 } from "../api/client.js";
 import {
-  cartaoProjeto, esc, diaRelativo, intervalo, icone, porId, estaAtrasada, hora, linkNotificacao,
+  cartaoProjeto, esc, diaRelativo, intervalo, icone, porId, estaAtrasada, hora, linkNotificacao, aviso,
 } from "../comum.js";
 
 const PRIORIDADES = {
@@ -143,10 +143,23 @@ async function iniciar() {
   document.querySelector("[data-notificacoes]").innerHTML = renderNotificacoes(notificacoes.slice(0, 4));
 }
 
-iniciar().catch((erro) => {
-  console.error(erro);
-  document.querySelector(".conteudo").insertAdjacentHTML(
-    "beforeend",
-    '<p class="erro-carregar" role="alert">Não foi possível carregar os dados. Tenta novamente.</p>'
-  );
-});
+// Quem tentou abrir uma página de administração sem ser administrador chega aqui com ?semAcesso=1
+if (new URLSearchParams(location.search).has("semAcesso")) {
+  aviso("Essa página é só para administradores da plataforma.");
+  history.replaceState(null, "", location.pathname);
+}
+
+iniciar()
+  .then(() => {
+    // Visita guiada pedida no fim das boas-vindas (dashboard.html?visita=1)
+    if (new URLSearchParams(location.search).has("visita")) {
+      import("../visita.js").then((m) => m.iniciarVisita());
+    }
+  })
+  .catch((erro) => {
+    console.error(erro);
+    document.querySelector(".conteudo").insertAdjacentHTML(
+      "beforeend",
+      '<p class="erro-carregar" role="alert">Não foi possível carregar os dados. Tenta novamente.</p>'
+    );
+  });

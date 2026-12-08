@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Reuniões: lista, agendar (com sugestão da IA) e detalhe. Lógica: js/pages/reunioes.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,7 +25,10 @@
 
     <main class="conteudo conteudo--reunioes">
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Reuniões</h1>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Reuniões</h1>
+          <p class="subtitulo-pagina">Marca uma reunião com o grupo ou entra numa que já está agendada.</p>
+        </div>
         <button class="botao botao--compacto" type="button" data-agendar>
           <img src="../assets/icons/plus.svg" alt="" width="24" height="24">
           Agendar reunião
@@ -44,7 +48,7 @@
     <form class="formulario" novalidate data-form>
       <header class="formulario__total">
         <h2 class="dialogo__titulo" id="agendar-titulo">Agendar reunião</h2>
-        <p class="agendar__instrucao">Define os detalhes e convida a tua equipa. <span class="agendar__nota">* Campos obrigatórios</span></p>
+        <p class="agendar__instrucao">Define os detalhes e convida o teu grupo. <span class="agendar__nota">* Campos obrigatórios</span></p>
       </header>
 
       <div class="campo">

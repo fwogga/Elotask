@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Início do estudante: resumo, projetos, prazos, reuniões e notificações. Lógica: js/pages/dashboard.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,10 +24,11 @@
 
     <main class="conteudo">
       <header class="barra-topo">
-        <form class="pesquisa" role="search">
+        <!-- Pesquisa: ao carregar em Enter abre as Tarefas já filtradas por este texto -->
+        <form class="pesquisa" role="search" action="tarefas.html">
           <img src="../assets/icons/search.svg" alt="" width="24" height="24">
-          <label class="sr-only" for="pesquisa">Pesquisar</label>
-          <input id="pesquisa" type="search" placeholder="Pesquisar...">
+          <label class="sr-only" for="pesquisa">Pesquisar tarefas</label>
+          <input id="pesquisa" name="pesquisa" type="search" placeholder="Pesquisar tarefas…">
         </form>
       </header>
 

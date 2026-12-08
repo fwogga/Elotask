@@ -1,0 +1,50 @@
+/* --- Videochamada --------------------------------------------------------- */
+
+/* Grelha que se adapta: cabem tantos vídeos de 320px+ quantos couberem na largura */
+.videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--esp-4);
+  margin-top: var(--esp-4);
+}
+
+.video {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--raio-controlo);
+  background: #1d0b33;
+  overflow: hidden;
+}
+
+.video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Nome da pessoa no canto do vídeo */
+.video figcaption {
+  position: absolute;
+  left: var(--esp-3);
+  bottom: var(--esp-3);
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: var(--raio-pilula);
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--texto-inverso);
+  font-size: var(--texto-xs);
+}
+
+.chamada__barra {
+  display: flex;
+  justify-content: center;
+  gap: var(--esp-3);
+  margin-top: var(--esp-6);
+}
+
+/* Microfone ou câmara desligados ficam a vermelho */
+.chamada__barra [aria-pressed="false"] {
+  border-color: var(--estado-erro);
+  background: var(--estado-erro-fundo);
+  color: var(--estado-erro);
+}

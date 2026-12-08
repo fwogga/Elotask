@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Grupos: cartões, convites, criar e gerir. Lógica: js/pages/equipas.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>As minhas equipas · EloTask</title>
+  <title>Os meus grupos · EloTask</title>
   <link rel="icon" href="../assets/img/logo-elotask.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,35 +26,36 @@
     <div class="eq-utilizador">
       <span class="avatar avatar--sm" aria-hidden="true" data-iniciais></span>
       <span data-nome></span>
-      <a class="eq-sair" href="dashboard.html">Ir para o Início</a>
-      <button class="eq-sair" type="button" data-sair>Terminar sessão</button>
+      <a class="eq-topo__link" href="dashboard.html">Ir para o Início</a>
+      <button class="eq-topo__link" type="button" data-sair>Terminar sessão</button>
     </div>
   </header>
 
   <main class="eq-pagina" data-sino>
-    <h1 class="titulo-pagina">As minhas equipas</h1>
+    <!-- Saudação: data de hoje e nome da pessoa (preenchidos pelo equipas.js) -->
+    <p class="eq-hoje" data-hoje></p>
+    <h1 class="titulo-pagina eq-titulo">Bom regresso<span data-primeiro-nome></span>. Onde vamos trabalhar hoje?</h1>
     <p class="eq-subtitulo">
-      Escolha a equipa com a qual quer trabalhar agora. Pode mudar de equipa a qualquer
-      momento através do menu da barra lateral. Em «Gerir» vê os membros, convida colegas e edita a equipa.
+      Escolhe um grupo para entrar (depois podes trocar na barra lateral). Em «Gerir» vês os membros e convidas colegas.
     </p>
 
-    <div class="eq-grelha">
-      <section aria-labelledby="t-equipas">
-        <h2 class="eq-rotulo" id="t-equipas">Escolha uma equipa <span data-total></span></h2>
-        <ul data-equipas></ul>
+    <!-- Um cartão grande por grupo: capa colorida, membros, progresso e próximo prazo -->
+    <section aria-labelledby="t-equipas">
+      <h2 class="eq-rotulo" id="t-equipas">Os meus grupos <span data-total></span></h2>
+      <ul class="eq-cartoes" data-equipas></ul>
+    </section>
+
+    <!-- Convites recebidos + criar grupo, lado a lado -->
+    <div class="eq-baixo">
+      <section class="cartao eq-bloco" data-convites aria-label="Convites recebidos"></section>
+
+      <section class="eq-criar" aria-labelledby="t-criar">
+        <h2 class="eq-bloco__titulo" id="t-criar">Criar um novo grupo</h2>
+        <p class="eq-bloco__texto">
+          Para um trabalho de grupo: dá um nome ao grupo e convida os teus colegas pelo email.
+        </p>
+        <button class="botao botao--compacto eq-btn eq-btn--claro" type="button" data-criar>+ Criar grupo</button>
       </section>
-
-      <div class="eq-lateral">
-        <section class="cartao eq-bloco" data-convites aria-label="Convites recebidos"></section>
-
-        <section class="eq-criar" aria-labelledby="t-criar">
-          <h2 class="eq-bloco__titulo" id="t-criar">+ Criar uma nova equipa</h2>
-          <p class="eq-bloco__texto">
-            Para um trabalho de grupo: dê um nome à equipa e convide os seus colegas pelo email.
-          </p>
-          <button class="botao botao--compacto eq-btn eq-btn--claro eq-btn--bloco" type="button" data-criar>Criar equipa</button>
-        </section>
-      </div>
     </div>
   </main>
 
