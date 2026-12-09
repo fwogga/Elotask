@@ -16,7 +16,7 @@ import {
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
-const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const perfisAplicacao = ["admin", "gestor", "colaborador", "estudante"];
 
 // Todos os perfis autenticados podem criar equipas; o criador fica responsável.
 router.get("/", autenticarToken, autorizarPerfil(...perfisAplicacao), listarEquipas);

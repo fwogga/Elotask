@@ -16,7 +16,7 @@ import {
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
-const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const perfisAplicacao = ["admin", "gestor", "colaborador", "estudante"];
 const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
 router.post("/:id/membros", ...autenticar, autorizarRecurso("projeto", "gerir"), adicionarMembroProjeto);
