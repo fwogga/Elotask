@@ -74,55 +74,56 @@ async function atualizarEstado(idReuniao, estado, db) {
 
 /**
  * Intervalos em que cada utilizador está ocupado entre `de` e `ate` (datas 'AAAA-MM-DD HH:MM:SS').
- * Só leitura; junta quatro fontes: reuniões, ausências aprovadas, turnos e eventos de calendário.
+ * Só leitura; junta duas fontes: reuniões e eventos de calendário.
  * `excluirReuniao` ignora uma reunião (útil ao reagendar a própria reunião).
  */
-async function listarOcupacoes({ idsUtilizadores, de, ate, excluirReuniao = null, limite = 2001 }, db) {
+
+async function listarOcupacoes({
+    idsUtilizadores,
+    de,
+    ate,
+    excluirReuniao = null,
+    limite = 2001
+}, db) {
     if (!idsUtilizadores.length) return [];
+
     const ids = [idsUtilizadores];
 
     const [rows] = await exec(db).query(
-        `(SELECT rp.id_utilizador, r.data_inicio AS inicio, r.data_fim AS fim, 'reuniao' AS motivo
+        `(SELECT rp.id_utilizador,
+                 r.data_inicio AS inicio,
+                 r.data_fim AS fim,
+                 'reuniao' AS motivo
             FROM reuniao_participantes rp
             JOIN reunioes r ON r.id_reuniao = rp.id_reuniao
            WHERE rp.id_utilizador IN (?)
              AND rp.estado_convite <> 'recusado'
              AND r.estado IN ('agendada', 'em_curso')
              AND r.data_fim > r.data_inicio
-             AND r.data_inicio < ? AND r.data_fim > ?
+             AND r.data_inicio < ?
+             AND r.data_fim > ?
              AND (? IS NULL OR r.id_reuniao <> ?))
          UNION ALL
-         (SELECT pa.id_utilizador, CAST(pa.data_inicio AS DATETIME),
-                 DATE_ADD(CAST(pa.data_fim AS DATETIME), INTERVAL 1 DAY), 'ausencia'
-            FROM pedidos_ausencia pa
-           WHERE pa.id_utilizador IN (?)
-             AND pa.estado = 'aprovado'
-             AND pa.data_inicio <= DATE(?) AND pa.data_fim >= DATE(?))
-         UNION ALL
-         (SELECT tc.id_utilizador, TIMESTAMP(t.data_turno, t.hora_inicio), TIMESTAMP(t.data_turno, t.hora_fim), 'turno'
-            FROM turno_colaboradores tc
-            JOIN turnos t ON t.id_turno = tc.id_turno
-           WHERE tc.id_utilizador IN (?)
-             AND tc.estado <> 'cancelado'
-             AND t.hora_fim > t.hora_inicio
-             AND t.data_turno BETWEEN DATE(?) AND DATE(?))
-         UNION ALL
-         (SELECT e.id_criador, e.data_inicio, e.data_fim, 'evento'
+         (SELECT e.id_criador,
+                 e.data_inicio,
+                 e.data_fim,
+                 'evento' AS motivo
             FROM eventos_calendario e
            WHERE e.id_criador IN (?)
              AND e.tipo_evento NOT IN ('reuniao', 'prazo')
              AND e.data_fim > e.data_inicio
-             AND e.data_inicio < ? AND e.data_fim > ?)
+             AND e.data_inicio < ?
+             AND e.data_fim > ?)
          ORDER BY id_utilizador, inicio
          LIMIT ?`,
         [
             ...ids, ate, de, excluirReuniao, excluirReuniao,
             ...ids, ate, de,
-            ...ids, de, ate,
-            ...ids, ate, de,
             limite
         ]
     );
+
     return rows;
 }
+
 module.exports = { criar, obterPorId, listarDoUtilizador, atualizar, atualizarEstado, listarOcupacoes };

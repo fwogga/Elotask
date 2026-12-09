@@ -25,10 +25,6 @@ import tarefasRoutes from "./src/principal/routes/tarefasRoutes.js";
 import responsaveisTarefaRoutes from "./src/principal/routes/responsaveisTarefaRoutes.js";
 import checklistsRoutes from "./src/principal/routes/checklistsRoutes.js";
 import itensChecklistRoutes from "./src/principal/routes/itensChecklistRoutes.js";
-import turnosRoutes from "./src/principal/routes/turnosRoutes.js";
-import turnoColaboradoresRoutes from "./src/principal/routes/turnoColaboradoresRoutes.js";
-import pedidosAusenciaRoutes from "./src/principal/routes/pedidosAusenciaRoutes.js";
-import pedidosTrocaTurnoRoutes from "./src/principal/routes/pedidosTrocaTurnoRoutes.js";
 import calendarioRoutes from "./src/principal/routes/calendarioRoutes.js";
 import historicoRoutes from "./src/principal/routes/historicoRoutes.js";
 
@@ -59,10 +55,6 @@ app.use("/projetos", tarefasRoutes);
 app.use("/projetos", responsaveisTarefaRoutes);
 app.use("/projetos", checklistsRoutes);
 app.use("/projetos", itensChecklistRoutes);
-app.use("/turnos", turnosRoutes);
-app.use("/turnos", turnoColaboradoresRoutes);
-app.use("/pedidos-ausencia", pedidosAusenciaRoutes);
-app.use("/pedidos-troca-turno", pedidosTrocaTurnoRoutes);
 app.use("/calendario", calendarioRoutes);
 app.use("/historico", historicoRoutes);
 
