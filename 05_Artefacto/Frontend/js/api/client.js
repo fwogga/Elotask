@@ -5,9 +5,8 @@
 //    eventos do calendário, histórico
 //  - parte de comunicação (/api): utilizadores, mensagens, canais, chamadas, reuniões,
 //    notificações, lembretes, assistente IA
-// Rotas que o backend ainda não tem (documentos, convites, recuperar palavra-passe...) estão
-// descritas em «Backend/a fazer no backend.md»; enquanto devolverem 404 as páginas mostram
-// «Esta funcionalidade ainda não está disponível no servidor.».
+// Se uma rota nova não existir no servidor (404), a página mostra
+// «Esta funcionalidade ainda não está disponível no servidor.» em vez de dados falsos.
 // Se o servidor não responder, tudo usa os dados de exemplo.
 // As páginas não sabem de onde vêm os dados.
 import * as seeds from "../mocks/dados.js";
@@ -163,7 +162,8 @@ const pessoaDaApi = (u) => ({
   estado: u.estado,
   numeroEstudante: u.numero_estudante ?? "",
   curso: u.curso ?? "",
-  foto: u.foto_perfil || null,
+  // A foto é servida pelo backend (/uploads/perfis/...), não pelo frontend
+  foto: u.foto_perfil ? new URL(u.foto_perfil, API_PRINCIPAL).href : null,
   cor: CORES_AVATAR[(u.id_utilizador - 1) % CORES_AVATAR.length],
 });
 
@@ -351,7 +351,7 @@ export function enviarFotoPerfil(ficheiro) {
   return seExistir(() => principal("/utilizadores/meu-perfil/foto", { metodo: "POST", formulario }));
 }
 
-// Rotas combinadas com as Pessoas 1 e 2 (ver «a fazer no backend.md»)
+// Recuperar e alterar a palavra-passe
 export const pedirRecuperacao = (email) =>
   seExistir(() => principal("/autenticacao/recuperar", { metodo: "POST", corpo: { email } }));
 
@@ -419,7 +419,7 @@ const projetoMock = (p) => ({ equipaId: 1, arquivado: false, ...p, equipa: db.eq
 
 const ESTADO_PROJETO_BD = { em_andamento: "em_curso", planeamento: "planeado", concluido: "concluido" };
 
-// A ligação à equipa (id_equipa) ainda não existe no backend; por agora os membros da equipa
+// O projeto fica ligado à equipa (id_equipa) e os membros da equipa
 // são adicionados ao projeto um a um, para o projeto ficar com o grupo certo
 export async function criarProjeto({ nome, descricao, inicio, fim, equipaId }) {
   if (await usarPrincipal()) {
@@ -737,7 +737,7 @@ export async function enviarMensagem(conversaId, { texto = "", anexo = null }, c
 }
 
 // --- Documentos ------------------------------------------------------------
-// Com o servidor: rotas combinadas em «a fazer no backend.md» (ficheiros guardados no volume partilhado
+// Com o servidor: rotas do backend (ficheiros guardados no volume partilhado
 // pelos dois servidores). Sem servidor: dados de exemplo; os ficheiros carregados ficam só em memória.
 
 const LIMITE_DOCUMENTO = 20 * 1024 * 1024;
@@ -1035,7 +1035,7 @@ export async function escolherEquipa(id) {
   return null;
 }
 
-// Convites: rotas combinadas (ver «a fazer no backend.md»). Listas indisponíveis devolvem null.
+// Convites (rotas da parte principal). Listas indisponíveis devolvem null.
 async function listaSeExistir(acao) {
   try {
     return await seExistir(acao);
@@ -1057,7 +1057,7 @@ const conviteDaApi = (c) => ({
 
 export async function getConvites() {
   if (await usarApi()) {
-    const lista = await listaSeExistir(() => pedido("/convites"));
+    const lista = (await listaSeExistir(() => pedido("/convites")))?.convites;
     return lista && lista.map(conviteDaApi);
   }
   return copia(db.convites);
@@ -1065,7 +1065,7 @@ export async function getConvites() {
 
 export async function getConvitesEnviados(equipaId) {
   if (await usarApi()) {
-    const lista = await listaSeExistir(() => principal(`/equipas/${equipaId}/convites`));
+    const lista = (await listaSeExistir(() => principal(`/equipas/${equipaId}/convites`)))?.convites;
     return lista && lista.map(conviteDaApi);
   }
   return copia((db.convitesEnviados ?? []).filter((c) => c.equipaId === equipaId));

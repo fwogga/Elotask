@@ -7,8 +7,8 @@ Modelação:
   - Variável: cada reunião a agendar.
   - Domínio: horas de início possíveis (de `passo_min` em `passo_min` minutos, dentro da janela
     pedida, do horário de trabalho e, se pedido, só em dias úteis).
-  - Restrição unária (disponibilidade): nenhum participante pode ter uma ocupação (outra reunião,
-    ausência aprovada, turno, evento) que se sobreponha ao horário.
+  - Restrição unária (disponibilidade): nenhum participante pode ter uma ocupação (outra reunião
+    ou evento do calendário) que se sobreponha ao horário.
   - Restrição binária: duas reuniões com algum participante em comum não se podem sobrepor.
   - Preferência: horários mais cedo primeiro.
 """
@@ -62,7 +62,7 @@ class Ocupacao(Pedido):
     id_utilizador: int
     inicio: datetime
     fim: datetime
-    motivo: Literal["reuniao", "ausencia", "turno", "evento", "outro"] = "outro"
+    motivo: Literal["reuniao", "evento", "outro"] = "outro"
 
     _fuso = field_validator("inicio", "fim")(_sem_fuso)
 

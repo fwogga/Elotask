@@ -9,7 +9,7 @@ import {
 
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
@@ -17,7 +17,7 @@ const router = express.Router();
 router.post(
   "/:id_projeto/tarefas/:id_tarefa/responsaveis",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   atribuirResponsavelTarefa
 );
 
@@ -30,7 +30,7 @@ router.get(
 router.delete(
   "/:id_projeto/tarefas/:id_tarefa/responsaveis/:id_utilizador",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   removerResponsavelTarefa
 );
 

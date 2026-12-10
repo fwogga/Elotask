@@ -1,6 +1,6 @@
 -- Dados para a apresentação da 2.ª entrega (13/11/2026).
 -- Junta-se aos dados de 01_elotask.sql: põe os prazos em datas atuais e acrescenta
--- uma equipa e um projeto de Sistemas Distribuídos, reuniões, mensagens, turnos e pedidos.
+-- uma equipa e um projeto de Sistemas Distribuídos, reuniões, mensagens e notificações.
 -- Correr uma vez numa das bases de dados; a replicação copia para a outra.
 -- Se a equipa "Sistemas Distribuídos" já existir, não faz nada.
 
@@ -80,7 +80,7 @@ proc: BEGIN
   VALUES (@projeto, @ana, 'Ativar HTTPS/TLS nos balanceadores', 'Certificados nos dois balanceadores e redirecionamento de HTTP para HTTPS.', 'media', 'pendente', '2026-11-10 10:10:00', '2026-11-24', '2026-12-11');
   SET @t7 = LAST_INSERT_ID();
   INSERT INTO tarefas (id_projeto, id_criador, titulo, descricao, prioridade, estado, data_criacao, data_inicio, prazo)
-  VALUES (@projeto, @ana, 'Rever o ecrã de turnos para estudantes', 'Adaptar os turnos a horários de aulas e trabalhos de grupo.', 'media', 'pendente', '2026-11-12 11:00:00', '2026-11-30', '2026-12-15');
+  VALUES (@projeto, @ana, 'Rever o ecrã de documentos', 'Garantir que os ficheiros carregados num servidor se descarregam no outro.', 'media', 'pendente', '2026-11-12 11:00:00', '2026-11-30', '2026-12-15');
   SET @t8 = LAST_INSERT_ID();
 
   INSERT INTO tarefa_responsaveis (id_tarefa, id_utilizador, data_atribuicao) VALUES
@@ -169,62 +169,15 @@ proc: BEGIN
     (@canal, @ana, 'A apresentação é hoje às 10h. Boa sorte a todos!', 'texto', '2026-11-13 08:45:00'),
     (@canal, @tiago, 'Os prints do plano B estão no slide 6.', 'texto', '2026-11-13 08:50:00');
 
-  -- Turnos: 13 e 16/11 já com pessoas; 17 a 20/11 vazios, para gerar a escala com a IA
-  INSERT INTO turnos (nome, hora_inicio, hora_fim, data_turno, descricao, numero_colaboradores) VALUES
-    ('Turno da manhã', '09:00:00', '13:00:00', '2026-11-13', 'Apoio ao laboratório.', 2);
-  SET @tm13 = LAST_INSERT_ID();
-  INSERT INTO turnos (nome, hora_inicio, hora_fim, data_turno, descricao, numero_colaboradores) VALUES
-    ('Turno da tarde', '14:00:00', '18:00:00', '2026-11-13', 'Apoio ao laboratório.', 2);
-  SET @tt13 = LAST_INSERT_ID();
-  INSERT INTO turnos (nome, hora_inicio, hora_fim, data_turno, descricao, numero_colaboradores) VALUES
-    ('Turno da manhã', '09:00:00', '13:00:00', '2026-11-16', 'Apoio ao laboratório.', 2);
-  SET @tm16 = LAST_INSERT_ID();
-  INSERT INTO turnos (nome, hora_inicio, hora_fim, data_turno, descricao, numero_colaboradores) VALUES
-    ('Turno da tarde', '14:00:00', '18:00:00', '2026-11-16', 'Apoio ao laboratório.', 2);
-  SET @tt16 = LAST_INSERT_ID();
-  INSERT INTO turnos (nome, hora_inicio, hora_fim, data_turno, descricao, numero_colaboradores) VALUES
-    ('Turno da manhã', '09:00:00', '13:00:00', '2026-11-17', 'Apoio ao laboratório.', 2),
-    ('Turno da tarde', '14:00:00', '18:00:00', '2026-11-17', 'Apoio ao laboratório.', 2),
-    ('Turno da manhã', '09:00:00', '13:00:00', '2026-11-18', 'Apoio ao laboratório.', 2),
-    ('Turno da tarde', '14:00:00', '18:00:00', '2026-11-18', 'Apoio ao laboratório.', 2),
-    ('Turno da manhã', '09:00:00', '13:00:00', '2026-11-19', 'Apoio ao laboratório.', 2),
-    ('Turno da tarde', '14:00:00', '18:00:00', '2026-11-19', 'Apoio ao laboratório.', 2),
-    ('Turno da manhã', '09:00:00', '13:00:00', '2026-11-20', 'Apoio ao laboratório.', 2),
-    ('Turno da tarde', '14:00:00', '18:00:00', '2026-11-20', 'Apoio ao laboratório.', 2);
-
-  INSERT INTO turno_colaboradores (id_turno, id_utilizador, estado, data_atribuicao) VALUES
-    (@tm13, @joao, 'confirmado', '2026-11-10 09:00:00'), (@tm13, @pedro, 'confirmado', '2026-11-10 09:00:00'),
-    (@tt13, @maria, 'atribuido', '2026-11-10 09:00:00'), (@tt13, @rita, 'atribuido', '2026-11-10 09:00:00'),
-    (@tm16, @joao, 'atribuido', '2026-11-12 09:00:00'), (@tm16, @tiago, 'atribuido', '2026-11-12 09:00:00'),
-    (@tt16, @pedro, 'atribuido', '2026-11-12 09:00:00'), (@tt16, @maria, 'atribuido', '2026-11-12 09:00:00');
-
-  -- Disponibilidade semanal (usada pela IA ao gerar a escala); a Ana é gestora e não faz turnos
-  INSERT INTO disponibilidades_colaborador (id_utilizador, dia_semana, hora_inicio, hora_fim) VALUES
-    (@joao, 'segunda', '08:00', '14:00'), (@joao, 'terca', '08:00', '14:00'), (@joao, 'quarta', '08:00', '14:00'), (@joao, 'quinta', '08:00', '14:00'), (@joao, 'sexta', '08:00', '14:00'),
-    (@maria, 'segunda', '13:00', '19:00'), (@maria, 'terca', '13:00', '19:00'), (@maria, 'quarta', '13:00', '19:00'), (@maria, 'quinta', '13:00', '19:00'), (@maria, 'sexta', '13:00', '19:00'),
-    (@pedro, 'segunda', '08:00', '19:00'), (@pedro, 'quarta', '08:00', '19:00'), (@pedro, 'sexta', '08:00', '19:00'),
-    (@rita, 'segunda', '13:00', '19:00'), (@rita, 'terca', '08:00', '19:00'), (@rita, 'quinta', '08:00', '19:00'),
-    (@tiago, 'segunda', '08:00', '19:00'), (@tiago, 'terca', '08:00', '19:00'), (@tiago, 'quarta', '08:00', '19:00'), (@tiago, 'quinta', '08:00', '19:00'), (@tiago, 'sexta', '08:00', '19:00');
-
-  -- Ausências e troca de turno
-  INSERT INTO pedidos_ausencia (id_utilizador, tipo_ausencia, data_inicio, data_fim, motivo, estado, data_pedido, id_aprovador, data_decisao) VALUES
-    (@pedro, 'folga', '2026-11-20', '2026-11-20', 'Consulta médica.', 'aprovado', '2026-11-09 10:00:00', @ana, '2026-11-09 15:00:00'),
-    (@tiago, 'folga', '2026-11-19', '2026-11-19', 'Exame de outra disciplina.', 'pendente', '2026-11-12 19:00:00', NULL, NULL),
-    (@rita, 'ferias', '2026-12-21', '2026-12-31', 'Férias de Natal.', 'pendente', '2026-11-12 19:30:00', NULL, NULL);
-
-  INSERT INTO pedidos_troca_turno (id_solicitante, id_destinatario, id_turno_solicitante, id_turno_destinatario, motivo, estado, data_pedido)
-  VALUES (@joao, @pedro, @tm16, @tt16, 'Tenho uma aula na segunda de manhã.', 'pendente', '2026-11-12 20:00:00');
-
   -- Notificações
   INSERT INTO notificacoes (id_utilizador, tipo, titulo, mensagem, entidade_tipo, entidade_id, lida, data_criacao) VALUES
     (@ana, 'prazo', 'Prazo hoje', 'A tarefa Preparar a apresentação da 2.ª entrega termina hoje.', 'tarefa', @t4, 0, '2026-11-13 08:00:00'),
     (@ana, 'reuniao', 'Convite para reunião', 'A Rita Lopes convidou-a para Ensaio da apresentação.', 'reuniao', @r2, 0, '2026-11-11 20:00:00'),
     (@ana, 'tarefa_atribuida', 'Tarefa atribuída', 'Foi-lhe atribuída a tarefa Entregar relatório e slides no Canvas.', 'tarefa', @t5, 0, '2026-11-06 09:15:00'),
-    (@ana, 'ausencia', 'Pedido de ausência', 'O Tiago Mendes pediu folga para 19/11.', 'pedido_ausencia', NULL, 0, '2026-11-12 19:00:00'),
     (@ana, 'mensagem', 'Nova mensagem', 'Rita Lopes: Ana, consegues rever o guião antes do ensaio?', 'conversa', @privada, 1, '2026-11-12 21:00:00'),
     (@joao, 'tarefa_atribuida', 'Tarefa atribuída', 'Foi-lhe atribuída a tarefa Adaptador Redis para o Socket.IO.', 'tarefa', @t6, 0, '2026-11-10 10:05:00'),
     (@joao, 'reuniao', 'Convite para reunião', 'A Ana Silva convidou-o para Revisão pós-apresentação.', 'reuniao', @r3, 0, '2026-11-12 10:00:00'),
-    (@rita, 'tarefa_atribuida', 'Tarefa atribuída', 'Foi-lhe atribuída a tarefa Rever o ecrã de turnos para estudantes.', 'tarefa', @t8, 0, '2026-11-12 11:06:00'),
+    (@rita, 'tarefa_atribuida', 'Tarefa atribuída', 'Foi-lhe atribuída a tarefa Rever o ecrã de documentos.', 'tarefa', @t8, 0, '2026-11-12 11:06:00'),
     (@tiago, 'reuniao', 'Convite para reunião', 'A Rita Lopes convidou-o para Ensaio da apresentação.', 'reuniao', @r2, 0, '2026-11-11 20:00:00');
 
   -- Lembretes de prazos

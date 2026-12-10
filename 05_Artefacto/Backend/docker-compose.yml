@@ -28,6 +28,15 @@ x-servidor-env: &servidor-env
   JWT_SECRET: ${JWT_SECRET}
   CHAMADAS_CHAVE: ${CHAMADAS_CHAVE}
   IA_SERVICE_API_KEY: ${IA_API_KEY}
+  # Ligação dos emails de recuperação da palavra-passe
+  FRONTEND_URL: http://localhost:8080
+  # Envio de emails (opcional): sem isto a recuperação responde na mesma, mas o email não sai
+  SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+  SMTP_PORT: ${SMTP_PORT:-465}
+  SMTP_SECURE: ${SMTP_SECURE:-true}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  SMTP_FROM: ${SMTP_FROM:-EloTask}
   TZ: Europe/Lisbon
 
 x-db: &db
@@ -54,6 +63,7 @@ services:
       - ./base_dados/01_elotask.sql:/docker-entrypoint-initdb.d/01_elotask.sql:ro
       - ./base_dados/02_palavras_passe.sql:/docker-entrypoint-initdb.d/02_palavras_passe.sql:ro
       - ./base_dados/03_dados_apresentacao.sql:/docker-entrypoint-initdb.d/03_dados_apresentacao.sql:ro
+      - ./base_dados/04_alteracoes.sql:/docker-entrypoint-initdb.d/04_alteracoes.sql:ro
     ports:
       - "3307:3306"
 

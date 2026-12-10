@@ -5,7 +5,7 @@ Um CSP é formado por:
   - um domínio (lista de valores possíveis) para cada variável;
   - restrições entre variáveis.
 
-Este motor não sabe nada de reuniões ou turnos: recebe variáveis, domínios e restrições
+Este motor não sabe nada de reuniões: recebe variáveis, domínios e restrições
 e procura atribuições que as satisfaçam todas. É reutilizável por qualquer módulo.
 
 Técnicas usadas:

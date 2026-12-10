@@ -42,6 +42,9 @@ function iniciarSockets(servidorHttp) {
     notificacaoService.definirEmissor((idUtilizador, notificacao) => {
         io.to(chamadas.sala(idUtilizador)).emit('notificacao:nova', notificacao);
     });
+    notificacaoService.definirEmissorEventos((idUtilizador, evento, dados) => {
+        io.to(chamadas.sala(idUtilizador)).emit(evento, dados);
+    });
 
     return io;
 }

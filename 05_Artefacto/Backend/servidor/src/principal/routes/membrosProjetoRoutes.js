@@ -8,59 +8,27 @@ import {
   listarMembrosInativosProjeto,
   reativarMembroProjeto
 } from "../controllers/membrosProjetoController.js";
+
 import {
   autenticarToken,
   autorizarPerfil,
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
+const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
-// Adicionar membro no projeto
-router.post(
-  "/:id/membros",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  adicionarMembroProjeto
-);
+router.post("/:id/membros", ...autenticar, autorizarRecurso("projeto", "gerir"), adicionarMembroProjeto);
 
-// Listar membros do projeto
-router.get(
-  "/:id/membros",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor", "colaborador"),
-  listarMembrosProjeto
-);
+router.get("/:id/membros", ...autenticar, autorizarRecurso("projeto", "consultar"), listarMembrosProjeto);
 
-// Atualizar função do membro do projeto
-router.put(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  atualizarFuncaoMembroProjeto
-);
+router.put("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("projeto", "gerir"), atualizarFuncaoMembroProjeto);
 
-// Remover membro do projeto 
-router.delete(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  removerMembroProjeto
-);
+router.delete("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("projeto", "gerir"), removerMembroProjeto);
 
-// Listar membros inativos do projeto
-router.get(
-  "/:id/membros/inativos",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  listarMembrosInativosProjeto
-);
+router.get("/:id/membros/inativos", ...autenticar, autorizarRecurso("projeto", "gerir"), listarMembrosInativosProjeto);
 
-// Reativar membro do projeto
-router.put(
-  "/:id/membros/:id_utilizador/reativar",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  reativarMembroProjeto
-);
+router.put("/:id/membros/:id_utilizador/reativar", ...autenticar, autorizarRecurso("projeto", "gerir"), reativarMembroProjeto);
 
 export default router;

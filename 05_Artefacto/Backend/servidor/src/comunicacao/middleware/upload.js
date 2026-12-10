@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const env = require('../config/env');
-const { erro } = require('../utils/httpError');
+const { erro, HttpError } = require('../utils/httpError');
 
 // Pasta fixa dentro do projeto; na BD guarda-se o caminho relativo (ex.: uploads/mensagens/xxxx.pdf)
 const RAIZ = process.cwd();
@@ -145,6 +145,52 @@ async function validarConteudo(req, res, next) {
 /** Usar nas rotas: recebe os ficheiros (campo "ficheiros") e valida-os. Pedidos JSON passam sem alterações. */
 const receberAnexos = [uploadAnexos, validarConteudo];
 
+// ---------------------------------------------------------------------------
+// Documentos dos projetos: um ficheiro (campo "ficheiro"), até 20 MB, em uploads/documentos.
+// A pasta uploads/ é um volume partilhado pelos dois servidores, por isso um ficheiro
+// enviado para um servidor pode ser descarregado a partir do outro.
+// ---------------------------------------------------------------------------
+const PASTA_DOCUMENTOS = path.posix.join('uploads', 'documentos');
+const LIMITE_DOCUMENTO_MB = 20;
+fs.mkdirSync(path.resolve(RAIZ, PASTA_DOCUMENTOS), { recursive: true });
+
+const uploadDocumento = multer({
+    storage: multer.diskStorage({
+        destination: (req, file, cb) => cb(null, path.resolve(RAIZ, PASTA_DOCUMENTOS)),
+        filename: (req, file, cb) => {
+            const ext = path.extname(file.originalname).slice(1).toLowerCase();
+            cb(null, `${crypto.randomUUID()}.${ext}`);
+        }
+    }),
+    fileFilter,
+    limits: { fileSize: LIMITE_DOCUMENTO_MB * 1024 * 1024, files: 1 }
+}).single('ficheiro');
+
+// O limite dos documentos é diferente do dos anexos, por isso a mensagem de erro é dada aqui
+function receberUmDocumento(req, res, next) {
+    uploadDocumento(req, res, (err) => {
+        if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+            return next(new HttpError(413, `O ficheiro tem mais de ${LIMITE_DOCUMENTO_MB} MB.`));
+        }
+        if (err) return next(err);
+        // validarConteudo trabalha com req.files
+        req.files = req.file ? [req.file] : [];
+        next();
+    });
+}
+
+const receberDocumento = [receberUmDocumento, validarConteudo];
+
+function descreverDocumento(f) {
+    return {
+        nome: nomeOriginalSeguro(f.originalname),
+        caminho_ficheiro: path.posix.join(PASTA_DOCUMENTOS, f.filename),
+        tipo_mime: f.mimetype,
+        tamanho_bytes: f.size,
+        caminho_absoluto: f.path
+    };
+}
+
 /** Apaga do disco ficheiros referidos por caminho relativo (os da BD). Nunca lança: falhas ficam no log. */
 async function apagarCaminhos(caminhosRelativos = []) {
     await Promise.all(caminhosRelativos.map(async (c) => {
@@ -167,5 +213,6 @@ function resolverCaminhoSeguro(caminhoRelativo) {
 }
 
 module.exports = {
-    uploadAnexos, validarConteudo, receberAnexos, descreverFicheiros, removerFicheiros, apagarCaminhos, resolverCaminhoSeguro
+    uploadAnexos, validarConteudo, receberAnexos, descreverFicheiros, removerFicheiros, apagarCaminhos, resolverCaminhoSeguro,
+    receberDocumento, descreverDocumento
 };

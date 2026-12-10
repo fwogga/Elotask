@@ -1,4 +1,7 @@
 :root {
+  /* Espaço livre à direita para o sino fixo no canto superior direito */
+  --espaco-sino: 76px;
+
   --cor-primaria: #8e36e6;
   --cor-primaria-escura: #633195;
   --cor-destaque: #cc67ff;

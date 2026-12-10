@@ -50,7 +50,7 @@ export async function criarEvento(req, res) {
 }
 
 
-// Consultar calendário: eventos, tarefas e turnos
+// Consultar calendário: eventos e tarefas do utilizador
 export async function consultarCalendario(req, res) {
   try {
     const id_utilizador = req.utilizador.id;
@@ -70,7 +70,7 @@ export async function consultarCalendario(req, res) {
       });
     }
 
-    // Eventos manuais ativos
+    // Eventos ativos criados pelo próprio utilizador
     const [eventos] = await pool.query(
       `SELECT
          id_evento AS id,
@@ -82,10 +82,11 @@ export async function consultarCalendario(req, res) {
          'evento' AS origem
        FROM eventos_calendario
        WHERE estado_registo = 'ativo'
+         AND id_criador = ?
          AND data_inicio < DATE_ADD(?, INTERVAL 1 DAY)
          AND data_fim >= ?
        ORDER BY data_inicio`,
-      [data_fim, data_inicio]
+      [id_utilizador, data_fim, data_inicio]
     );
 
     // Tarefas atribuídas ao utilizador
@@ -111,29 +112,8 @@ export async function consultarCalendario(req, res) {
       [id_utilizador, data_inicio, data_fim, data_inicio, data_fim]
     );
 
-    // Turnos atribuídos ou confirmados pelo utilizador
-    const [turnos] = await pool.query(
-      `SELECT
-         tu.id_turno AS id,
-         tu.nome AS titulo,
-         tu.descricao,
-         CONCAT(tu.data_turno, ' ', tu.hora_inicio) AS data_inicio,
-         CONCAT(tu.data_turno, ' ', tu.hora_fim) AS data_fim,
-         tc.estado AS tipo,
-         'turno' AS origem
-       FROM turnos tu
-       INNER JOIN turno_colaboradores tc
-         ON tc.id_turno = tu.id_turno
-       WHERE tc.id_utilizador = ?
-         AND tc.estado IN ('atribuido', 'confirmado')
-         AND tu.estado_registo = 'ativo'
-         AND tu.data_turno BETWEEN ? AND ?
-       ORDER BY tu.data_turno, tu.hora_inicio`,
-      [id_utilizador, data_inicio, data_fim]
-    );
-
     // Juntar os resultados e ordenar cronologicamente
-    const calendario = [...eventos, ...tarefas, ...turnos].sort(
+    const calendario = [...eventos, ...tarefas].sort(
       (a, b) => new Date(a.data_inicio) - new Date(b.data_inicio)
     );
 

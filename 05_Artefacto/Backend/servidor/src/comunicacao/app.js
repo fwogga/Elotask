@@ -58,6 +58,7 @@ app.use('/api', require('./routes/canalroutes'));
 app.use('/api', require('./routes/anexoroutes'));
 app.use('/api/lembretes', require('./routes/lembreteroutes'));
 app.use('/api/ia', require('./routes/iaroutes'));
+app.use('/api/documentos', require('./routes/documentoroutes'));
 
 // mensagens de erro
 app.use(naoEncontrado);

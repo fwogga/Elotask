@@ -13,7 +13,7 @@ import {
 
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
@@ -22,7 +22,7 @@ const router = express.Router();
 router.post(
   "/:id_projeto/tarefas",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   criarTarefa
 );
 
@@ -37,7 +37,7 @@ router.get(
 router.put(
   "/:id_projeto/tarefas/:id_tarefa",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   atualizarTarefa
 );
 
@@ -52,7 +52,7 @@ router.put(
 router.delete(
   "/:id_projeto/tarefas/:id_tarefa",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   eliminarTarefa
 );
 
@@ -60,7 +60,7 @@ router.delete(
 router.get(
   "/:id_projeto/tarefas/inativas",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   listarTarefasInativas
 );
 
@@ -68,7 +68,7 @@ router.get(
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/reativar",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   reativarTarefa
 );
 

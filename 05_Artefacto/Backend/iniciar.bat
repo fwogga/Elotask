@@ -1,9 +1,4 @@
 @echo off
-rem Arranca o EloTask todo no Docker (precisa do Docker Desktop aberto).
-rem Na primeira vez constroi as imagens e carrega a base de dados (demora alguns minutos).
-cd /d "%~dp0"
-docker compose up -d --build --remove-orphans
-docker compose ps
-echo.
-echo Abrir: http://localhost:8080
-pause
+rem Prepara e arranca o EloTask no Docker (ver iniciar.ps1). Corre-se sempre assim,
+rem tambem depois de um pull ou num PC novo.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0iniciar.ps1"

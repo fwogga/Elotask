@@ -13,6 +13,22 @@ function definirEmissor(fn) {
     emissor = fn;
 }
 
+// Outros eventos em tempo real (ex.: "mensagem:nova"), emitidos para a sala de cada utilizador
+let emissorEventos = null;
+
+function definirEmissorEventos(fn) {
+    emissorEventos = fn;
+}
+
+function emitirEvento(idUtilizador, evento, dados) {
+    if (!emissorEventos) return;
+    try {
+        emissorEventos(idUtilizador, evento, dados);
+    } catch (e) {
+        console.error(`[tempo real] falha ao emitir ${evento}:`, e.message);
+    }
+}
+
 function emitir(idUtilizador, notificacao) {
     if (!emissor) return;
     try {
@@ -50,6 +66,11 @@ async function notificarNovaMensagem(ctx, mensagem) {
     const idsMembros = ctx.tipo === 'conversa'
         ? await membroConversaModel.listarIdsAtivos(ctx.id)
         : await membroCanalModel.listarIds(ctx.id);
+
+    // Todos os membros (incluindo o remetente, que pode ter a conversa aberta noutro separador)
+    // recebem a mensagem em tempo real; só os outros recebem notificação
+    const chave = ctx.tipo === 'conversa' ? 'id_conversa' : 'id_canal';
+    for (const id of idsMembros) emitirEvento(id, 'mensagem:nova', { [chave]: ctx.id, mensagem });
 
     const destinatarios = idsMembros.filter((id) => id !== mensagem.id_remetente);
     if (!destinatarios.length) return;
@@ -109,5 +130,6 @@ async function eliminar(idNotificacao, idUtilizador) {
 }
 
 module.exports = {
+    definirEmissorEventos,
     definirEmissor, criar, notificarNovaMensagem, listar, contarNaoLidas, marcarComoLida, marcarTodasComoLidas, eliminar
 };
