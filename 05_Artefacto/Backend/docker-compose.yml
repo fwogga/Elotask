@@ -41,6 +41,8 @@ x-servidor-env: &servidor-env
 
 x-db: &db
   image: mysql:5.7
+  # O MySQL 5.7 só existe para Intel/AMD: nos Mac com chip Apple corre em emulação (Rosetta)
+  platform: linux/amd64
   restart: always
   environment: &db-env
     MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
@@ -78,6 +80,7 @@ services:
   # Corre uma vez: copia o db1 para o db2 (se o db2 estiver vazio) e liga a replicação nos dois sentidos
   replicacao:
     image: mysql:5.7
+    platform: linux/amd64
     restart: on-failure
     entrypoint: ["sh", "/base_dados/replicacao.sh"]
     environment:
