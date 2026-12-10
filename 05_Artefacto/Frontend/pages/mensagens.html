@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Mensagens: conversas de grupo e individuais em tempo real. Lógica: js/pages/mensagens.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,6 +43,7 @@
               <h2 class="chat__nome" id="conversa-nome" data-conversa-nome></h2>
               <p class="chat__info" data-conversa-info></p>
             </div>
+            <span class="ligacao-estado" data-ligacao role="status" hidden></span>
             <a class="botao botao--compacto chat__ligar" data-chamada hidden>Videochamada</a>
           </header>
 
@@ -54,6 +56,10 @@
                 <span class="sr-only">Anexar ficheiro</span>
                 <input type="file" data-anexo hidden>
               </label>
+              <button class="botao-anexar botao-anexar--simples" type="button" title="Partilhar um documento dos projetos" data-partilhar-documento>
+                <img src="../assets/icons/folder.svg" alt="" width="26" height="26">
+                <span class="sr-only">Partilhar documento</span>
+              </button>
               <label class="sr-only" for="mensagem">Mensagem</label>
               <input id="mensagem" name="mensagem" type="text" autocomplete="off" placeholder="Escreve uma mensagem...">
             </div>

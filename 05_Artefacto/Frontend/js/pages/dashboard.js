@@ -1,11 +1,15 @@
+// Início do estudante: contexto académico, resumo das tarefas, prazos, reuniões e notificações.
 import {
   getUtilizadorAtual,
-  getResumo,
   getProjetos,
-  getTarefasRecentes,
+  getTarefas,
   getProximasReunioes,
+  getNotificacoes,
+  getEquipas,
 } from "../api/client.js";
-import { cartaoProjeto, esc, diaRelativo, intervalo, icone, porId } from "../comum.js";
+import {
+  cartaoProjeto, esc, diaRelativo, intervalo, icone, porId, estaAtrasada, hora, linkNotificacao, aviso,
+} from "../comum.js";
 
 const PRIORIDADES = {
   alta: { rotulo: "Alta", classe: "erro", cor: "vermelho", icone: "task-edit.svg" },
@@ -13,16 +17,28 @@ const PRIORIDADES = {
   baixa: { rotulo: "Baixa", classe: "sucesso", cor: "primaria", icone: "task-code.svg" },
 };
 
-function renderEstatisticas(resumo) {
+const ATALHOS = [
+  { rotulo: "Nova tarefa", pagina: "tarefas.html?nova=1", icone: "plus-roxo.svg" },
+  { rotulo: "Marcar reunião", pagina: "reunioes.html?agendar=1", icone: "meeting.svg" },
+  { rotulo: "Carregar documento", pagina: "documentos.html?carregar=1", icone: "paperclip.svg" },
+  { rotulo: "Conversar com o grupo", pagina: "mensagens.html", icone: "users.svg" },
+  { rotulo: "Perguntar à IA", pagina: "assistente.html", icone: "target.svg" },
+];
+
+function renderAtalhos() {
+  return ATALHOS.map((a) => `<a class="atalho" href="${a.pagina}">${icone(a.icone, 20)} ${a.rotulo}</a>`).join("");
+}
+
+function renderEstatisticas(r) {
   const itens = [
-    { rotulo: "Projetos Ativos", valor: resumo.projetosAtivos, icone: "stat-projetos.svg", cor: "menta" },
-    { rotulo: "Tarefas Pendentes", valor: resumo.tarefasPendentes, icone: "stat-tarefas.svg", cor: "coral" },
-    { rotulo: "Reuniões Hoje", valor: resumo.reunioesHoje, icone: "stat-reunioes.svg", cor: "" },
-    { rotulo: "Membros da Equipa", valor: resumo.membrosEquipa, icone: "stat-membros.svg", cor: "menta" },
+    { rotulo: "Projetos ativos", valor: r.projetosAtivos, icone: "stat-projetos.svg", cor: "menta" },
+    { rotulo: "Por fazer", valor: r.pendentes, icone: "stat-tarefas.svg", cor: "" },
+    { rotulo: "Atrasadas", valor: r.atrasadas, icone: "clock.svg", cor: "coral", alerta: r.atrasadas > 0 },
+    { rotulo: "Concluídas", valor: r.concluidas, icone: "calendar-check.svg", cor: "menta" },
   ];
 
   return itens.map((e) => `
-    <li class="cartao estatistica">
+    <li class="cartao estatistica${e.alerta ? " estatistica--alerta" : ""}">
       <span class="icone-bloco${e.cor ? ` icone-bloco--${e.cor}` : ""}">${icone(e.icone, 28)}</span>
       <div>
         <p class="estatistica__rotulo">${e.rotulo}</p>
@@ -31,20 +47,21 @@ function renderEstatisticas(resumo) {
     </li>`).join("");
 }
 
-function renderTarefas(tarefas, projetos) {
-  if (!tarefas.length) return '<li class="vazio">Não tens tarefas pendentes.</li>';
+function renderPrazos(tarefas, projetos) {
+  if (!tarefas.length) return '<li class="vazio">Não tens tarefas por fazer. 🎉</li>';
 
   return tarefas.map((t) => {
     const p = PRIORIDADES[t.prioridade] ?? PRIORIDADES.media;
+    const atrasada = estaAtrasada(t.prazo);
     return `
     <li>
-      <a class="tarefa" href="tarefas.html?tarefa=${t.id}">
+      <a class="tarefa${atrasada ? " tarefa--atrasada" : ""}" href="tarefas.html?tarefa=${t.id}">
         <span class="icone-bloco icone-bloco--${p.cor}">${icone(p.icone, 22)}</span>
         <div class="tarefa__texto">
           <p class="tarefa__titulo">${esc(t.titulo)}</p>
           <p class="tarefa__projeto">${esc(projetos.get(t.projetoId)?.nome ?? "")}</p>
         </div>
-        <span class="etiqueta etiqueta--${p.classe}">${p.rotulo}</span>
+        ${atrasada ? '<span class="etiqueta etiqueta--erro">Atrasada</span>' : `<span class="etiqueta etiqueta--${p.classe}">${p.rotulo}</span>`}
         <p class="tarefa__prazo">${diaRelativo(t.prazo)}</p>
       </a>
     </li>`;
@@ -56,7 +73,7 @@ function renderReunioes(reunioes) {
 
   return reunioes.map((r) => `
     <li>
-      <a class="reuniao" href="reunioes.html">
+      <a class="reuniao" href="reunioes.html?id=${r.id}">
         <span class="icone-bloco">${icone("meeting.svg", 26)}</span>
         <div class="reuniao__texto">
           <p class="reuniao__titulo">${esc(r.titulo)}</p>
@@ -67,26 +84,82 @@ function renderReunioes(reunioes) {
     </li>`).join("");
 }
 
-async function iniciar() {
-  const [utilizador, resumo, projetos, tarefas, reunioes] = await Promise.all([
-    getUtilizadorAtual(),
-    getResumo(),
-    getProjetos(),
-    getTarefasRecentes(),
-    getProximasReunioes(),
-  ]);
+function renderNotificacoes(notificacoes) {
+  if (!notificacoes.length) return '<li class="vazio">Não tens notificações.</li>';
 
-  document.querySelector("[data-primeiro-nome]").textContent = utilizador.nome.split(" ")[0];
-  document.querySelector("[data-estatisticas]").innerHTML = renderEstatisticas(resumo);
-  document.querySelector("[data-projetos]").innerHTML = projetos.map(cartaoProjeto).join("");
-  document.querySelector("[data-tarefas]").innerHTML = renderTarefas(tarefas, porId(projetos));
-  document.querySelector("[data-reunioes]").innerHTML = renderReunioes(reunioes);
+  return notificacoes.map((n) => {
+    const texto = `
+      <p class="notificacao__titulo">${esc(n.titulo)}${n.lida ? "" : '<span class="ponto-novo" aria-label="por ler"></span>'}</p>
+      <p class="notificacao__mensagem">${esc(n.mensagem)}</p>
+      <p class="notificacao__quando">${diaRelativo(n.criadaEm)}, ${hora(n.criadaEm)}</p>`;
+    const link = linkNotificacao(n);
+    return `<li>${link ? `<a class="notificacao" href="${link}">${texto}</a>` : `<div class="notificacao">${texto}</div>`}</li>`;
+  }).join("");
 }
 
-iniciar().catch((erro) => {
-  console.error(erro);
-  document.querySelector(".conteudo").insertAdjacentHTML(
-    "beforeend",
-    '<p class="erro-carregar" role="alert">Não foi possível carregar os dados. Tenta novamente.</p>'
+// Contexto académico: curso e número de estudante, ou a equipa em que se está a trabalhar
+function contexto(u, equipas) {
+  const partes = [];
+  if (u.curso) partes.push(esc(u.curso));
+  if (u.numeroEstudante) partes.push(`nº ${esc(u.numeroEstudante)}`);
+  const equipa = equipas.find((e) => e.ultima) ?? equipas[0];
+  if (equipa) partes.push(esc(equipa.nome));
+  return partes.length ? partes.join(" · ") : "Aqui está um resumo do teu trabalho.";
+}
+
+async function iniciar() {
+  const [eu, projetos, tarefas, reunioes, notificacoes, equipas] = await Promise.all([
+    getUtilizadorAtual(),
+    getProjetos(),
+    getTarefas(),
+    getProximasReunioes(),
+    getNotificacoes().catch(() => []),
+    getEquipas().catch(() => []),
+  ]);
+
+  // As tarefas do estudante são as que lhe estão atribuídas; sem nenhuma, mostra as dos seus projetos
+  const atribuidas = tarefas.filter((t) => t.responsaveis?.includes(eu.id));
+  const minhas = atribuidas.length ? atribuidas : tarefas;
+  const porFazer = minhas.filter((t) => t.estado !== "concluida");
+  const ativos = projetos.filter((p) => p.estado !== "concluido" && !p.arquivado);
+
+  document.querySelector("[data-primeiro-nome]").textContent = eu.nome.split(" ")[0];
+  document.querySelector("[data-contexto]").innerHTML = contexto(eu, equipas);
+  document.querySelector("[data-atalhos]").innerHTML = renderAtalhos();
+  document.querySelector("[data-estatisticas]").innerHTML = renderEstatisticas({
+    projetosAtivos: ativos.length,
+    pendentes: porFazer.length,
+    atrasadas: porFazer.filter((t) => estaAtrasada(t.prazo)).length,
+    concluidas: minhas.length - porFazer.length,
+  });
+  document.querySelector("[data-projetos]").innerHTML = ativos.length
+    ? ativos.slice(0, 4).map(cartaoProjeto).join("")
+    : '<li class="vazio">Ainda não tens projetos ativos.</li>';
+  document.querySelector("[data-tarefas]").innerHTML = renderPrazos(
+    [...porFazer].sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 5),
+    porId(projetos),
   );
-});
+  document.querySelector("[data-reunioes]").innerHTML = renderReunioes(reunioes);
+  document.querySelector("[data-notificacoes]").innerHTML = renderNotificacoes(notificacoes.slice(0, 4));
+}
+
+// Quem tentou abrir uma página de administração sem ser administrador chega aqui com ?semAcesso=1
+if (new URLSearchParams(location.search).has("semAcesso")) {
+  aviso("Essa página é só para administradores da plataforma.");
+  history.replaceState(null, "", location.pathname);
+}
+
+iniciar()
+  .then(() => {
+    // Visita guiada pedida no fim das boas-vindas (dashboard.html?visita=1)
+    if (new URLSearchParams(location.search).has("visita")) {
+      import("../visita.js").then((m) => m.iniciarVisita());
+    }
+  })
+  .catch((erro) => {
+    console.error(erro);
+    document.querySelector(".conteudo").insertAdjacentHTML(
+      "beforeend",
+      '<p class="erro-carregar" role="alert">Não foi possível carregar os dados. Tenta novamente.</p>'
+    );
+  });

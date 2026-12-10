@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt">
+<!-- O meu progresso: números, gráficos, próximas entregas e modo foco. Lógica: js/pages/progresso.js -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>O meu progresso · EloTask</title>
+  <link rel="icon" href="../assets/img/logo-elotask.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/pages/progresso.css">
+
+  <script type="module" src="../js/comum.js"></script>
+  <script type="module" src="../js/pages/progresso.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" data-sidebar data-ativo="progresso"></aside>
+
+    <main class="conteudo">
+      <header class="cabecalho-pagina">
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">O meu progresso</h1>
+          <p class="subtitulo-pagina">Como está a correr o teu trabalho e o que falta até às próximas entregas.</p>
+        </div>
+      </header>
+
+      <!-- 4 números: concluídas, em progresso, por fazer, atrasadas -->
+      <ul class="pg-numeros" data-numeros aria-label="Resumo das minhas tarefas"></ul>
+
+      <div class="pg-grelha">
+        <!-- Gráfico: tarefas com prazo em cada um dos próximos 14 dias -->
+        <section class="cartao pg-bloco" aria-labelledby="t-prazos">
+          <div class="pg-bloco__cabecalho">
+            <h2 class="pg-bloco__titulo" id="t-prazos">Prazos nos próximos 14 dias</h2>
+            <span class="pg-bloco__nota" data-nota-prazos></span>
+          </div>
+          <div class="pg-colunas" data-colunas></div>
+        </section>
+
+        <!-- Modo foco: temporizador estilo Pomodoro ligado a uma tarefa -->
+        <section class="pg-foco" aria-labelledby="t-foco">
+          <div class="pg-bloco__cabecalho">
+            <h2 class="pg-bloco__titulo" id="t-foco">Modo foco</h2>
+            <span class="pg-foco__sessoes" data-sessoes></span>
+          </div>
+
+          <div class="pg-foco__duracoes" role="group" aria-label="Duração">
+            <button type="button" data-minutos="25" aria-pressed="true">25 min</button>
+            <button type="button" data-minutos="50" aria-pressed="false">50 min</button>
+            <button type="button" data-minutos="5" aria-pressed="false">Pausa 5 min</button>
+          </div>
+
+          <!-- O anel enche à medida que o tempo passa (conic-gradient com a variável --feito) -->
+          <div class="pg-foco__anel" data-anel>
+            <span class="pg-foco__tempo" data-tempo role="timer" aria-live="off">25:00</span>
+          </div>
+
+          <label class="pg-foco__rotulo" for="pg-tarefa">A trabalhar em</label>
+          <select class="pg-foco__tarefa" id="pg-tarefa" data-tarefa></select>
+
+          <div class="pg-foco__botoes">
+            <button class="pg-foco__botao" type="button" data-comecar>Começar</button>
+            <button class="pg-foco__botao pg-foco__botao--fantasma" type="button" data-repor>Repor</button>
+          </div>
+
+          <!-- Aparece no fim de uma sessão -->
+          <div class="pg-foco__fim" data-fim hidden>
+            <p>Sessão terminada! Já acabaste a tarefa?</p>
+            <button class="pg-foco__botao" type="button" data-concluir>Marcar como concluída</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="pg-grelha pg-grelha--baixo">
+        <!-- Barras empilhadas: estado das minhas tarefas em cada projeto -->
+        <section class="cartao pg-bloco" aria-labelledby="t-projetos">
+          <div class="pg-bloco__cabecalho">
+            <h2 class="pg-bloco__titulo" id="t-projetos">As minhas tarefas por projeto</h2>
+            <ul class="pg-legenda" aria-hidden="true">
+              <li><span class="pg-amostra pg-amostra--feita"></span>Concluída</li>
+              <li><span class="pg-amostra pg-amostra--progresso"></span>Em progresso</li>
+              <li><span class="pg-amostra pg-amostra--fazer"></span>Por fazer</li>
+            </ul>
+          </div>
+          <div class="pg-barras" data-barras></div>
+        </section>
+
+        <!-- Lista das próximas entregas, por ordem de prazo -->
+        <section class="cartao pg-bloco" aria-labelledby="t-entregas">
+          <div class="pg-bloco__cabecalho">
+            <h2 class="pg-bloco__titulo" id="t-entregas">Próximas entregas</h2>
+            <a class="link" href="tarefas.html">Ver tarefas</a>
+          </div>
+          <ol class="pg-entregas" data-entregas></ol>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

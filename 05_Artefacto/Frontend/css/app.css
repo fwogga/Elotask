@@ -362,6 +362,18 @@ svg {
   font-weight: var(--peso-medio);
 }
 
+.trocar-equipa__sair {
+  width: 100%;
+  margin-top: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--estado-erro);
+  cursor: pointer;
+}
+
 .trocar-equipa .vazio {
   padding: 8px;
   font-size: 14px;
@@ -1237,4 +1249,173 @@ body .eq-topo {
   .formulario {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+/* --- Formulários em janela (abrirFormulario) ----------------------------- */
+
+.aviso-erro {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--estado-erro-fundo);
+  color: var(--estado-erro);
+  font-size: var(--texto-sm);
+}
+
+.aviso-erro[hidden] {
+  display: none;
+}
+
+.opcional {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.campo__ajuda {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.form-escolhas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1.5px solid var(--borda-campo);
+  border-radius: 10px;
+}
+
+.form-escolha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--texto-sm);
+  color: var(--texto-forte);
+  cursor: pointer;
+}
+
+.formulario .form-escolha input {
+  width: 18px;
+  min-height: 0;
+  height: 18px;
+  accent-color: var(--cor-primaria);
+}
+
+/* Indicador de carregamento */
+.carregando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.carregando::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--borda);
+  border-top-color: var(--cor-primaria);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carregando::before { animation-duration: 3s; }
+}
+
+.projeto__rodape--atrasado {
+  color: var(--estado-erro);
+}
+
+/* --- Ecrãs pequenos (telemóvel) ------------------------------------------------ */
+
+@media (max-width: 600px) {
+  /* O sino fica fixo no canto: os títulos não passam por baixo dele */
+  .cabecalho-pagina,
+  .projeto-topo,
+  .saudacao {
+    padding-right: 64px;
+  }
+
+  .cabecalho-pagina .titulo-pagina {
+    font-size: 32px;
+  }
+
+  .cabecalho-pagina .pesquisa {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .cabecalho-pagina--acoes .botao,
+  .projeto-topo__acoes {
+    margin-right: 0;
+  }
+
+  .filtros .filtro,
+  .filtro {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Atalhos numa só linha que desliza para o lado */
+  .atalhos,
+  .projeto-atalhos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .atalho {
+    flex-shrink: 0;
+  }
+
+  .dialogo .formulario {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialogo .formulario > .campo {
+    grid-column: 1 / -1;
+  }
+} 
+/* ==========================================================================
+   Visita guiada (js/visita.js)
+   ========================================================================== */
+
+/* Anel à volta do elemento destacado; a sombra gigante escurece o resto do ecrã */
+.visita-anel {
+  position: fixed;
+  z-index: 1000;
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--cor-destaque), 0 0 0 9999px rgba(20, 6, 46, 0.6);
+  pointer-events: none;
+  transition: all 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.visita-balao {
+  position: fixed;
+  z-index: 1001;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(20, 6, 46, 0.35);
+  transition: top 0.35s cubic-bezier(0.2, 0.7, 0.3, 1), left 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.visita-balao__contador { font-size: 12px; font-weight: var(--peso-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--cor-primaria); }
+.visita-balao__titulo { margin-top: 4px; font-size: var(--texto-xl); font-weight: var(--peso-bold); }
+.visita-balao__texto { margin-top: 6px; font-size: var(--texto-md); line-height: 1.55; color: var(--texto-corpo); }
+.visita-balao__botoes { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .visita-anel, .visita-balao { transition: none; }
 }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Projetos: lista e detalhe (?id=N). Lógica: js/pages/projetos.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,9 +25,22 @@
     <main class="conteudo conteudo--projetos">
       <!-- Sem ?id= na URL: lista de projetos -->
       <section data-vista="lista" hidden>
-        <header class="cabecalho-pagina">
-          <h1 class="titulo-pagina">Projetos</h1>
+        <header class="cabecalho-pagina cabecalho-pagina--acoes">
+          <div class="cabecalho-pagina__textos">
+            <h1 class="titulo-pagina">Projetos</h1>
+            <p class="subtitulo-pagina">Os trabalhos do teu grupo. Abre um projeto para ver as tarefas, documentos e reuniões.</p>
+          </div>
+          <button class="botao botao--compacto" type="button" data-novo-projeto>
+            <img src="../assets/icons/plus.svg" alt="" width="18" height="18">
+            Novo projeto
+          </button>
         </header>
+        <div class="filtros-projetos" role="group" aria-label="Mostrar projetos">
+          <button class="filtro-chip" type="button" data-filtro="ativos" aria-pressed="true">Ativos</button>
+          <button class="filtro-chip" type="button" data-filtro="concluidos" aria-pressed="false">Concluídos</button>
+          <button class="filtro-chip" type="button" data-filtro="arquivados" aria-pressed="false">Arquivados</button>
+          <button class="filtro-chip" type="button" data-filtro="todos" aria-pressed="false">Todos</button>
+        </div>
         <ul class="grelha-4 projetos-lista" data-lista-projetos></ul>
       </section>
 
@@ -37,6 +51,10 @@
             <img src="../assets/icons/arrow-left.svg" alt="" width="28" height="28">
           </a>
           <h1 class="titulo-pagina" data-nome></h1>
+          <div class="projeto-topo__acoes" data-acoes-gestor hidden>
+            <button class="botao botao--compacto botao--secundario" type="button" data-editar-projeto>Editar</button>
+            <button class="botao botao--compacto botao--secundario" type="button" data-arquivar-projeto>Arquivar</button>
+          </div>
         </header>
 
         <div class="projeto-meta">
@@ -49,7 +67,19 @@
             <img src="../assets/icons/calendar-plain.svg" alt="" width="24" height="24">
             <span data-datas></span>
           </span>
+          <span class="projeto-meta__divisor" aria-hidden="true"></span>
+          <span class="projeto-meta__datas">
+            <img src="../assets/icons/users.svg" alt="" width="24" height="24">
+            <span data-equipa></span>
+          </span>
         </div>
+
+        <nav class="projeto-atalhos" aria-label="Ir para">
+          <a class="atalho" data-ir="tarefas" href="tarefas.html"><img src="../assets/icons/calendar-check.svg" alt="" width="20" height="20"> Tarefas</a>
+          <a class="atalho" data-ir="documentos" href="documentos.html"><img src="../assets/icons/paperclip.svg" alt="" width="20" height="20"> Documentos</a>
+          <a class="atalho" data-ir="calendario" href="calendario.html"><img src="../assets/icons/calendar-sm.svg" alt="" width="20" height="20"> Calendário</a>
+          <a class="atalho" data-ir="chat" href="mensagens.html"><img src="../assets/icons/users.svg" alt="" width="20" height="20"> Chat do grupo</a>
+        </nav>
 
         <div class="separadores" role="tablist" aria-label="Secções do projeto">
           <button class="separador" type="button" role="tab" id="tab-geral" aria-controls="painel-geral" aria-selected="true">Visão geral</button>
@@ -66,16 +96,18 @@
               <img src="../assets/icons/doc-lines.svg" alt="" width="30" height="30"> Descrição
             </h2>
             <p class="projeto-bloco__texto" data-descricao></p>
-            <h2 class="projeto-bloco__titulo projeto-bloco__titulo--espaco">
-              <img src="../assets/icons/target.svg" alt="" width="30" height="30"> Objetivos
-            </h2>
-            <ul class="objetivos" data-objetivos></ul>
+            <div data-bloco-objetivos>
+              <h2 class="projeto-bloco__titulo projeto-bloco__titulo--espaco">
+                <img src="../assets/icons/target.svg" alt="" width="30" height="30"> Objetivos
+              </h2>
+              <ul class="objetivos" data-objetivos></ul>
+            </div>
           </article>
 
           <div class="projeto-lateral">
             <article class="cartao projeto-bloco projeto-bloco--compacto">
               <h2 class="projeto-bloco__titulo">
-                <img src="../assets/icons/users.svg" alt="" width="30" height="30"> Membros da equipa
+                <img src="../assets/icons/users.svg" alt="" width="30" height="30"> Membros do grupo
               </h2>
               <ul class="membros" data-membros-resumo></ul>
             </article>
@@ -84,6 +116,7 @@
                 <img src="../assets/icons/chart.svg" alt="" width="30" height="30"> Progresso do projeto
               </h2>
               <div class="progresso progresso--grande" data-progresso></div>
+              <dl class="progresso-numeros" data-progresso-numeros></dl>
             </article>
           </div>
         </div>

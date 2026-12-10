@@ -1,0 +1,223 @@
+/* ==========================================================================
+   O meu progresso (progresso.html) — classes com o prefixo "pg-"
+   ========================================================================== */
+
+/* --- Números do topo ------------------------------------------------------ */
+.pg-numeros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-numero { display: flex; flex-direction: column; gap: 4px; padding: 20px; }
+.pg-numero__rotulo { font-size: var(--texto-sm); font-weight: var(--peso-semibold); color: var(--texto-secundario); }
+.pg-numero__valor { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; color: var(--texto-titulo); }
+.pg-numero__nota { font-size: 13px; color: var(--texto-secundario); }
+
+/* Primeiro cartão em destaque (roxo) */
+.pg-numero--destaque {
+  border: 0;
+  background: linear-gradient(135deg, #9b47ee, #7a2bd0);
+  box-shadow: 0 10px 26px rgba(142, 54, 230, 0.3);
+}
+
+.pg-numero--destaque * { color: #fff; }
+.pg-numero--destaque .pg-numero__rotulo,
+.pg-numero--destaque .pg-numero__nota { color: #ecd9ff; }
+
+.pg-numero--alerta .pg-numero__valor,
+.pg-numero--alerta .pg-numero__nota { color: var(--estado-erro); }
+
+/* --- Grelhas de blocos ---------------------------------------------------- */
+.pg-grelha { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 20px; margin-top: 20px; }
+.pg-grelha--baixo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+
+.pg-bloco { display: flex; flex-direction: column; padding: 22px; }
+.pg-bloco__cabecalho { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.pg-bloco__titulo { font-size: var(--texto-xl); font-weight: var(--peso-bold); }
+.pg-bloco__nota { font-size: 13px; font-weight: var(--peso-semibold); color: var(--estado-erro); }
+
+/* --- Gráfico de colunas (prazos) ------------------------------------------ */
+.pg-colunas { display: grid; flex: 1; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; min-height: 220px; }
+
+.pg-coluna {
+  display: grid;
+  grid-template-rows: 20px 1fr auto auto;
+  justify-items: center;
+  align-items: end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pg-coluna__n { font-size: 12px; font-weight: var(--peso-bold); color: var(--texto-forte); }
+
+.pg-coluna__barra {
+  width: 100%;
+  max-width: 32px;
+  border-radius: 8px 8px 3px 3px;
+  background: #e8dbf4;
+  transition: height 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* Dias com prazos ficam em roxo; hoje tem a barra em gradiente */
+.pg-coluna:has(.pg-coluna__n:not(:empty)) .pg-coluna__barra { background: var(--cor-destaque); }
+.pg-coluna--hoje .pg-coluna__barra { background: linear-gradient(180deg, var(--cor-destaque), var(--cor-primaria)) !important; }
+
+.pg-coluna__dia { font-size: 11px; font-weight: var(--peso-semibold); color: var(--texto-secundario); }
+.pg-coluna__data { font-size: 11px; color: var(--texto-placeholder); }
+.pg-coluna--hoje .pg-coluna__dia { color: var(--cor-primaria); }
+
+/* --- Modo foco ------------------------------------------------------------ */
+.pg-foco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px;
+  border-radius: var(--raio-cartao);
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgba(204, 103, 255, 0.3), transparent 70%),
+    #24105e;
+  color: #fff;
+}
+
+.pg-foco .pg-bloco__cabecalho { width: 100%; }
+.pg-foco__sessoes { font-size: 13px; color: #d9c4f1; }
+
+.pg-foco__duracoes { display: flex; gap: 6px; padding: 4px; border-radius: var(--raio-pilula); background: rgba(255, 255, 255, 0.1); }
+
+.pg-foco__duracoes button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: var(--raio-pilula);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--peso-semibold);
+  color: #e6d3fb;
+  cursor: pointer;
+}
+
+.pg-foco__duracoes button[aria-pressed="true"] { background: #fff; color: #24105e; }
+
+/* Anel: a parte pintada é o tempo já passado (variável --feito, em graus) */
+.pg-foco__anel {
+  --feito: 0deg;
+  display: grid;
+  place-items: center;
+  width: 170px;
+  height: 170px;
+  margin: 22px 0 18px;
+  border-radius: 50%;
+  background: conic-gradient(var(--cor-destaque) var(--feito), rgba(255, 255, 255, 0.12) 0);
+}
+
+/* Círculo interior que "fura" o anel */
+.pg-foco__tempo {
+  display: grid;
+  place-items: center;
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  background: #24105e;
+  font-size: 38px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.pg-foco__rotulo { align-self: stretch; font-size: 12px; font-weight: var(--peso-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: #d9c4f1; }
+
+.pg-foco__tarefa {
+  align-self: stretch;
+  height: 42px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font: inherit;
+  font-size: var(--texto-sm);
+  color: #fff;
+}
+
+.pg-foco__tarefa option { color: var(--texto-titulo); }
+
+.pg-foco__botoes { display: flex; gap: 10px; align-self: stretch; margin-top: 14px; }
+
+.pg-foco__botao {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-weight: 800;
+  color: #24105e;
+  cursor: pointer;
+  transition: transform var(--transicao);
+}
+
+.pg-foco__botao:hover { transform: translateY(-1px); }
+.pg-foco__botao--fantasma { flex: 0 0 auto; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.3); background: none; color: #fff; }
+
+.pg-foco__fim { align-self: stretch; margin-top: 14px; padding: 14px; border-radius: 12px; background: rgba(31, 182, 122, 0.18); text-align: center; }
+.pg-foco__fim p { margin-bottom: 10px; font-weight: var(--peso-semibold); }
+.pg-foco__fim .pg-foco__botao { width: 100%; background: #1fb67a; color: #fff; }
+
+/* --- Barras empilhadas por projeto ---------------------------------------- */
+.pg-legenda { display: flex; flex-wrap: wrap; gap: 14px; padding: 0; list-style: none; font-size: 13px; color: var(--texto-secundario); }
+.pg-legenda li { display: flex; align-items: center; gap: 6px; }
+
+.pg-amostra { width: 12px; height: 12px; border-radius: 4px; }
+.pg-amostra--feita { background: #15803d; color: #fff; }
+.pg-amostra--progresso { background: var(--cor-primaria); color: #fff; }
+.pg-amostra--fazer { background: #e8dbf4; color: var(--texto-forte); }
+
+.pg-barras { display: flex; flex-direction: column; gap: 16px; }
+.pg-barra__rotulo { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: var(--texto-sm); font-weight: var(--peso-semibold); }
+.pg-barra__resumo { font-weight: var(--peso-regular); color: var(--texto-secundario); }
+
+.pg-barra__trilho { display: flex; gap: 2px; height: 26px; border-radius: 8px; overflow: hidden; background: var(--progresso-trilho); }
+
+.pg-segmento {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  font-size: 12px;
+  font-weight: var(--peso-bold);
+  transition: filter var(--transicao);
+}
+
+.pg-segmento:hover { filter: brightness(1.1); }
+
+/* --- Próximas entregas (linha do tempo) ----------------------------------- */
+.pg-entregas { position: relative; display: flex; flex-direction: column; padding: 0; list-style: none; }
+
+/* Linha vertical que liga os pontos */
+.pg-entregas::before { content: ""; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 2px; background: var(--divisoria); }
+
+.pg-entrega { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+
+.pg-entrega__ponto { width: 16px; height: 16px; flex-shrink: 0; border: 3px solid #fff; border-radius: 50%; background: var(--cor-primaria); box-shadow: 0 0 0 2px var(--cor-destaque); }
+.pg-entrega--atrasada .pg-entrega__ponto { background: var(--estado-erro); box-shadow: 0 0 0 2px #ffc9d1; }
+
+.pg-entrega__texto { flex: 1; min-width: 0; }
+.pg-entrega__texto b { display: block; font-size: var(--texto-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-entrega__texto small { font-size: 13px; color: var(--texto-secundario); }
+
+.pg-entrega__quando { flex-shrink: 0; padding: 4px 10px; border-radius: var(--raio-pilula); background: var(--fundo-ativo); font-size: 12px; font-weight: var(--peso-bold); color: var(--cor-primaria); }
+.pg-entrega--atrasada .pg-entrega__quando { background: #ffe7ea; color: var(--estado-erro); }
+
+/* --- Ecrãs mais pequenos -------------------------------------------------- */
+@media (max-width: 1100px) {
+  .pg-grelha, .pg-grelha--baixo { grid-template-columns: minmax(0, 1fr); }
+  .pg-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .pg-colunas { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .pg-coluna:nth-child(n + 8) { display: none; }
+}

@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Boas-vindas (comecar.html) — primeiro ecrã depois do primeiro login
+   Classes com o prefixo "cm-" (começar).
+   ========================================================================== */
+
+.cm {
+  min-height: 100vh;
+  background:
+    radial-gradient(50% 60% at 12% 8%, rgba(204, 103, 255, 0.18), transparent 70%),
+    radial-gradient(45% 55% at 92% 95%, rgba(142, 54, 230, 0.14), transparent 70%),
+    var(--fundo-pagina);
+}
+
+/* --- Topo ----------------------------------------------------------------- */
+.cm-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 32px 0;
+}
+
+.cm-marca { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: var(--peso-bold); }
+
+.cm-pontos { display: flex; gap: 6px; }
+.cm-pontos span { width: 28px; height: 6px; border-radius: 99px; background: var(--borda-campo); transition: all var(--transicao); }
+.cm-pontos .cm-ponto--feito { background: var(--cor-primaria); }
+.cm-pontos .cm-ponto--atual { width: 44px; background: var(--cor-destaque); }
+
+.cm-saltar { border: 0; background: none; font: inherit; font-size: var(--texto-sm); font-weight: var(--peso-semibold); color: var(--cor-primaria); cursor: pointer; }
+.cm-saltar:hover { text-decoration: underline; }
+
+/* --- Ecrãs ---------------------------------------------------------------- */
+.cm-pagina { max-width: 860px; margin: 0 auto; padding: 48px 32px 64px; }
+
+.cm-ecra { display: flex; flex-direction: column; align-items: center; text-align: center; animation: cm-entrar 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.cm-ecra[hidden] { display: none; }
+
+.cm-icone {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 22px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--cor-destaque), #7a2bd0);
+  box-shadow: 0 14px 34px rgba(142, 54, 230, 0.35);
+}
+
+.cm-icone--verde { background: linear-gradient(135deg, #34d399, #15803d); box-shadow: 0 14px 34px rgba(21, 128, 61, 0.3); }
+
+.cm-titulo { font-size: clamp(30px, 4vw, 40px); line-height: 1.12; font-weight: 800; letter-spacing: -0.03em; outline: none; }
+.cm-texto { max-width: 560px; margin-top: 12px; font-size: var(--texto-lg); line-height: 1.6; color: var(--texto-corpo); }
+
+/* --- Os dois cartões grandes de escolha ----------------------------------- */
+.cm-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; margin-top: 36px; }
+
+.cm-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28px;
+  border: 2px solid var(--borda);
+  border-radius: 22px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--sombra-cartao);
+  transition: transform var(--transicao), box-shadow var(--transicao), border-color var(--transicao);
+}
+
+.cm-opcao:hover:not(:disabled) { transform: translateY(-3px); box-shadow: var(--sombra-elevada); }
+
+/* Cartão escolhido */
+.cm-opcao[aria-checked="true"] { border-color: var(--cor-primaria); transform: translateY(-3px); box-shadow: 0 16px 40px rgba(142, 54, 230, 0.18); }
+
+.cm-opcao:disabled { cursor: not-allowed; opacity: 0.65; }
+
+.cm-opcao__icone { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; }
+.cm-opcao__icone--roxo { background: #f1e6ff; color: var(--cor-primaria); }
+.cm-opcao__icone--verde { background: #ddf5ea; color: #15803d; }
+
+.cm-opcao__titulo { margin-top: 18px; font-size: var(--texto-2xl); font-weight: 800; color: var(--texto-titulo); }
+.cm-opcao__texto { margin-top: 6px; font-size: var(--texto-md); line-height: 1.55; color: var(--texto-secundario); }
+.cm-opcao__texto b { color: var(--texto-forte); }
+
+.cm-ja-tenho { margin-top: 20px; font-size: var(--texto-md); color: var(--texto-corpo); }
+
+.cm .cm-continuar { height: 52px; margin-top: 32px; padding: 0 34px; border-radius: 14px; font-size: var(--texto-lg); }
+.cm .cm-continuar:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* --- Formulário de criar grupo -------------------------------------------- */
+.cm-form { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 560px; margin-top: 32px; padding: 32px; text-align: left; }
+.formulario .campo textarea.cm-emails { min-height: 90px; padding: 12px 14px; }
+
+.cm-botoes { display: flex; justify-content: flex-end; gap: 12px; }
+.cm-botoes--centro { justify-content: center; margin-top: 32px; }
+
+/* --- Lista de convites ----------------------------------------------------- */
+.cm-convites { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 620px; margin-top: 28px; padding: 0; list-style: none; }
+
+.cm-convite { display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-align: left; }
+
+.cm-convite__sigla {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #24105e, var(--cor-primaria));
+  color: #fff;
+  font-weight: 800;
+}
+
+.cm-convite__info { flex: 1; min-width: 0; }
+.cm-convite__info b { display: block; font-size: var(--texto-lg); }
+.cm-convite__info small { font-size: var(--texto-sm); color: var(--texto-secundario); }
+
+/* --- Ecrã final ------------------------------------------------------------ */
+.cm-lista { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 520px; margin-top: 28px; padding: 0; list-style: none; text-align: left; }
+
+.cm-lista li {
+  position: relative;
+  padding: 14px 16px 14px 48px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: #fff;
+  font-size: var(--texto-md);
+}
+
+/* Visto verde antes de cada linha */
+.cm-lista li::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 10px;
+  height: 5px;
+  border-left: 2.5px solid #15803d;
+  border-bottom: 2.5px solid #15803d;
+  transform: translateY(-70%) rotate(-45deg);
+}
+
+@keyframes cm-entrar { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-ecra { animation: none; }
+}
+
+@media (max-width: 700px) {
+  .cm-opcoes { grid-template-columns: minmax(0, 1fr); }
+  .cm-pontos { display: none; }
+  .cm-convite { flex-wrap: wrap; }
+}

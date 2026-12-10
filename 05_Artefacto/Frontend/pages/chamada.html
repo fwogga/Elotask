@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Videochamada (WebRTC). Lógica: js/pages/chamada.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,10 +24,12 @@
 
     <main class="conteudo">
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Videochamada</h1>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Videochamada</h1>
+          <p class="subtitulo-pagina" data-estado aria-live="polite">A ligar…</p>
+        </div>
       </header>
 
-      <p class="nota" data-estado aria-live="polite">A ligar…</p>
       <div class="videos" data-videos></div>
 
       <div class="chamada__barra">

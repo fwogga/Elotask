@@ -1,0 +1,160 @@
+/* =========================================================================
+   ARQUITETURA (estado.html)
+   ========================================================================= */
+
+/* Esquema em cima (largura toda) e painel de detalhes por baixo */
+.arq {
+  display: grid;
+  gap: var(--esp-6);
+  margin-top: var(--esp-6);
+}
+
+.arq__esquema {
+  padding: var(--esp-5);
+}
+
+/* O SVG estica com a largura do cartão (viewBox 1060 x 530) */
+.arq__esquema svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* --- Peças (caixas do esquema) ------------------------------------------- */
+
+.arq-no {
+  cursor: pointer;
+}
+
+.arq-no rect {
+  fill: var(--fundo-superficie);
+  stroke: var(--borda-campo);
+  stroke-width: 1.5;
+  transition: stroke 0.2s, fill 0.2s;
+}
+
+/* Cor da borda conforme o estado: verde, laranja ou vermelho */
+.arq-no--ok rect { stroke: var(--estado-sucesso); }
+.arq-no--aviso rect { stroke: var(--estado-aviso); fill: var(--estado-aviso-fundo); }
+.arq-no--falha rect { stroke: var(--estado-erro); fill: var(--estado-erro-fundo); }
+
+/* Balanceadores com borda tracejada; a peça escolhida com borda grossa */
+.arq-no--balanceador rect { stroke-dasharray: 5 3; }
+.arq-no--selecionado rect { stroke-width: 3; }
+
+/* Foco do teclado: a própria caixa fica com borda escura (em vez do contorno do browser) */
+.arq-no:focus-visible { outline: none; }
+.arq-no:focus-visible rect { stroke: var(--texto-titulo); stroke-width: 3; }
+
+.arq-no__nome { font-size: 15px; font-weight: 600; fill: var(--texto-titulo); }
+.arq-no__detalhe { font-size: 13px; fill: var(--texto-secundario); }
+
+/* Ícone ✓ ! ✕ com a cor do estado */
+.arq-no__icone { font-size: 14px; font-weight: 700; }
+.arq-no--ok .arq-no__icone { fill: var(--estado-sucesso); }
+.arq-no--aviso .arq-no__icone { fill: var(--estado-aviso); }
+.arq-no--falha .arq-no__icone { fill: var(--estado-erro); }
+
+/* --- Ligações ------------------------------------------------------------ */
+
+.arq-ligacao {
+  fill: none;
+  stroke: var(--borda-campo);
+  stroke-width: 1.5;
+}
+
+/* Ligação dos servidores à BD de reserva: pontilhado fino */
+.arq-ligacao--reserva {
+  stroke-dasharray: 2 5;
+}
+
+/* Caminho deste browser: tracejado a "andar" (fica depois do --reserva para ganhar) */
+.arq-ligacao--ativa {
+  stroke: var(--cor-primaria);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+  animation: arq-fluxo 0.8s linear infinite;
+}
+
+@keyframes arq-fluxo {
+  to { stroke-dashoffset: -14; }
+}
+
+/* Quem pediu menos animações no sistema não vê o tracejado a mexer */
+@media (prefers-reduced-motion: reduce) {
+  .arq-ligacao--ativa { animation: none; }
+}
+
+/* Setas de replicação entre db1 e db2 (vermelhas se a cópia parou) */
+.arq-ligacao--replicacao { stroke: var(--cor-destaque); stroke-dasharray: 3 4; }
+.arq-ligacao--parada { stroke: var(--estado-erro); }
+
+.arq-etiqueta {
+  font-size: 13px;
+  fill: var(--texto-secundario);
+}
+
+/* --- Legenda por baixo do esquema ---------------------------------------- */
+
+.arq-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+  margin-top: var(--esp-4);
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+}
+
+/* Quadradinho com a cor de cada estado, desenhado em CSS */
+.arq-legenda span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--esp-2);
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.arq-legenda__ok { color: var(--estado-sucesso); }
+.arq-legenda__aviso { color: var(--estado-aviso); }
+.arq-legenda__falha { color: var(--estado-erro); }
+
+/* --- Painel de detalhes -------------------------------------------------- */
+
+.arq__painel {
+  align-self: start;
+  padding: var(--esp-5);
+}
+
+.arq__painel h2 {
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-semibold);
+  color: var(--texto-titulo);
+}
+
+.arq__painel p {
+  margin-top: var(--esp-3);
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+}
+
+/* Duas colunas: nome do dado | valor */
+.arq__painel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--esp-2) var(--esp-4);
+  margin-top: var(--esp-4);
+  font-size: var(--texto-sm);
+}
+
+.arq__painel dt {
+  color: var(--texto-secundario);
+}
+
+.arq__painel dd {
+  margin: 0;
+  color: var(--texto-corpo);
+  font-weight: var(--peso-medio);
+}
