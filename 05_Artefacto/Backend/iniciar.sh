@@ -74,7 +74,12 @@ fi
 # --- 3. Contentores ------------------------------------------------------------
 arrancar() {
   titulo "3/6  Construir e arrancar os contentores (a primeira vez demora alguns minutos)"
-  docker compose up -d --build --remove-orphans || parar "O docker compose falhou (ver as mensagens acima)."
+  if ! docker compose up -d --build --remove-orphans; then
+    echo
+    echo "   Últimas linhas do db1:"
+    docker compose logs --tail 40 db1
+    parar "O docker compose falhou (ver as mensagens acima)."
+  fi
   ok "Contentores arrancados."
 }
 

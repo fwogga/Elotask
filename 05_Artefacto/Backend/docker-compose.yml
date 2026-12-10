@@ -44,6 +44,11 @@ x-db: &db
   # O MySQL 5.7 só existe para Intel/AMD: nos Mac com chip Apple corre em emulação (Rosetta)
   platform: linux/amd64
   restart: always
+  # Sem este limite o MySQL 5.7 pode ficar sem memória ao arrancar (acontece no Docker Desktop do Mac)
+  ulimits:
+    nofile:
+      soft: 65536
+      hard: 65536
   environment: &db-env
     MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     MYSQL_INITDB_SKIP_TZINFO: "1"
@@ -52,6 +57,7 @@ x-db: &db
     test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD}"]
     interval: 5s
     retries: 60
+    start_period: 120s
 
 services:
   db1:
