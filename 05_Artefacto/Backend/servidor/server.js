@@ -27,6 +27,9 @@ import pedidosAusenciaRoutes from "./src/principal/routes/pedidosAusenciaRoutes.
 import pedidosTrocaTurnoRoutes from "./src/principal/routes/pedidosTrocaTurnoRoutes.js";
 import calendarioRoutes from "./src/principal/routes/calendarioRoutes.js";
 import historicoRoutes from "./src/principal/routes/historicoRoutes.js";
+import { listarMinhasTarefas } from "./src/principal/controllers/tarefasController.js";
+import { autenticarToken } from "./src/principal/middlewares/autenticacaoMiddleware.js";
+
 
 const app = express();
 
@@ -49,6 +52,7 @@ app.use("/pedidos-ausencia", pedidosAusenciaRoutes);
 app.use("/pedidos-troca-turno", pedidosTrocaTurnoRoutes);
 app.use("/calendario", calendarioRoutes);
 app.use("/historico", historicoRoutes);
+app.get("/tarefas/minhas", autenticarToken, listarMinhasTarefas);
 
 // Tudo o resto (/api/...) e as respostas de erro ficam com a parte de comunicação
 app.use(comunicacao);

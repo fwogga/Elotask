@@ -4,7 +4,7 @@ const participanteModel = require('../models/participantereuniao');
 const utilizadorModel = require('../models/utilizador');
 const notificacaoService = require('./notificacaoservice');
 const iaClient = require('./iaclient');
-const { erro } = require('../utils/httpError');
+const { erro, HttpError } = require('../utils/httpError');
 
 const MAX_PARTICIPANTES = 200;
 
@@ -62,6 +62,25 @@ function exigirAgendada(reuniao) {
     }
 }
 
+/**
+ * Reunião de um projeto: o organizador tem de pertencer ao projeto e os convidados também
+ * (criador do projeto ou membro ativo). Sem projeto (null) não há restrição.
+ */
+async function validarProjeto(idProjeto, idOrganizador, idsConvidados) {
+    if (!idProjeto) return;
+    const [projetos] = await pool.query('SELECT id_criador FROM projetos WHERE id_projeto = ?', [idProjeto]);
+    if (!projetos.length) throw erro.badRequest('Projeto inexistente.');
+
+    const [membros] = await pool.query(
+        `SELECT id_utilizador FROM projeto_membros WHERE id_projeto = ? AND estado = 'ativo'`, [idProjeto]
+    );
+    const doProjeto = new Set([projetos[0].id_criador, ...membros.map((m) => m.id_utilizador)]);
+
+    if (!doProjeto.has(idOrganizador)) throw erro.forbidden('Não pertences a esse projeto.');
+    const fora = idsConvidados.filter((id) => !doProjeto.has(id));
+    if (fora.length) throw erro.badRequest('Há participantes que não pertencem ao projeto.', { ids_fora_do_projeto: fora });
+}
+
 /** Regras sobre os valores finais da reunião (usadas ao criar e ao alterar). */
 function validarRegras({ dataInicio, dataFim, tipoReuniao, localizacao }) {
     if (dataFim <= dataInicio) throw erro.badRequest('data_fim tem de ser posterior a data_inicio.');
@@ -95,6 +114,7 @@ async function criar(organizador, dados) {
     if (convidados.length + 1 > MAX_PARTICIPANTES) throw erro.badRequest(`Máximo de ${MAX_PARTICIPANTES} participantes.`);
     validarRegras(dados);
     await validarUtilizadores(convidados);
+    await validarProjeto(dados.idProjeto, organizador.id, convidados);
 
     const idReuniao = await pool.withTransaction(async (conn) => {
         const id = await reuniaoModel.criar({ ...dados, idCriador: organizador.id }, conn);
@@ -120,8 +140,17 @@ async function atualizar(idReuniao, organizador, alteracoes) {
         localizacao: alteracoes.localizacao !== undefined ? alteracoes.localizacao : atual.localizacao
     };
     validarRegras(final);
+    if (alteracoes.idProjeto) {
+        const outros = (await participanteModel.listarIds(idReuniao)).filter((id) => id !== organizador.id);
+        await validarProjeto(alteracoes.idProjeto, organizador.id, outros);
+    }
 
     await reuniaoModel.atualizar(idReuniao, alteracoes);
+
+    // Se a hora mudou, os participantes voltam a receber o lembrete para a nova hora
+    if (alteracoes.dataInicio !== undefined) {
+        await pool.query('UPDATE reuniao_participantes SET lembrete_enviado = NULL WHERE id_reuniao = ?', [idReuniao]);
+    }
 
     // Só avisa os participantes se mudou algo que lhes interessa (quando/onde/como)
     const mudouLogistica = ['dataInicio', 'dataFim', 'tipoReuniao', 'localizacao', 'linkReuniao', 'titulo']

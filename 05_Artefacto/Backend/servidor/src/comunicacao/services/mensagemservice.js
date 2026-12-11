@@ -11,6 +11,29 @@ const calcularTipoMensagem = require('../utils/tipoMensagem');
 const { erro } = require('../utils/httpError');
 
 // ---------------------------------------------------------------------------
+// Tempo real: o sockets/index.js entrega aqui a função que emite por Socket.IO.
+// (Assim este serviço não depende do Socket.IO e continua a funcionar sem ele.)
+// ---------------------------------------------------------------------------
+let emissorMensagens = null;
+
+function definirEmissor(fn) {
+    emissorMensagens = fn;
+}
+
+/**
+ * Envia o evento "mensagem:nova" a todos os membros da conversa/canal (incluindo o remetente,
+ * para atualizar as outras abas dele). Com o adaptador Redis, chega a todas as réplicas.
+ */
+async function emitirMensagemNova(ctx, mensagem) {
+    if (!emissorMensagens) return;
+    const idsMembros = ctx.tipo === 'conversa'
+        ? await membroConversaModel.listarIdsAtivos(ctx.id)
+        : await membroCanalModel.listarIds(ctx.id);
+    const chave = ctx.tipo === 'conversa' ? 'id_conversa' : 'id_canal';
+    emissorMensagens(idsMembros, { [chave]: ctx.id, mensagem });
+}
+
+// ---------------------------------------------------------------------------
 // Acesso: uma mensagem pertence a UMA conversa OU a UM canal (nunca aos dois).
 // Só participantes/membros podem ler e escrever.
 // ---------------------------------------------------------------------------
@@ -112,6 +135,10 @@ async function enviar(ctx, idRemetente, { conteudo, idMensagemResposta, ficheiro
     notificacaoService.notificarNovaMensagem(ctx, mensagem)
         .catch((e) => console.error('[notificacoes] falha ao notificar nova mensagem:', e.message));
 
+    // Entrega a mensagem em tempo real a quem tem a conversa/canal aberto (todas as réplicas)
+    emitirMensagemNova(ctx, mensagem)
+        .catch((e) => console.error('[socket.io] falha ao emitir mensagem:nova:', e.message));
+
     return mensagem;
 }
 
@@ -164,6 +191,7 @@ async function eliminar(idMensagem, idUtilizador) {
 }
 
 module.exports = {
+    definirEmissor,
     listarDaConversa, listarDoCanal, enviarNaConversa, enviarNoCanal, editar, eliminar,
     // usados pelos anexos e pelas rotas (verificações antes de receber ficheiros)
     acessoConversa, acessoCanal, acessoDaMensagem, obterExistente

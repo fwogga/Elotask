@@ -100,3 +100,26 @@ export function autorizarPerfil(...perfisPermitidos) {
     });
   };
 }
+export async function verificarAcessoProjeto(req, res, next) {
+  const id_projeto = Number(req.params.id_projeto);
+  if (!Number.isInteger(id_projeto) || id_projeto <= 0) {
+    return res.status(400).json({ sucesso: false, mensagem: "ID do projeto inválido." });
+  }
+  try {
+    if (req.utilizador.perfil === "admin") return next();
+    const [linhas] = await pool.query(
+        `SELECT 1 FROM projetos p
+         LEFT JOIN projeto_membros pm
+           ON pm.id_projeto = p.id_projeto AND pm.id_utilizador = ? AND pm.estado = 'ativo'
+        WHERE p.id_projeto = ? AND (p.id_criador = ? OR pm.id_utilizador IS NOT NULL)
+        LIMIT 1`,
+        [req.utilizador.id, id_projeto, req.utilizador.id]
+    );
+    if (linhas.length === 0) {
+      return res.status(403).json({ sucesso: false, mensagem: "Não tens acesso a este projeto." });
+    }
+    return next();
+  } catch (error) {
+    return res.status(500).json({ sucesso: false, mensagem: "Erro ao verificar as permissões." });
+  }
+}

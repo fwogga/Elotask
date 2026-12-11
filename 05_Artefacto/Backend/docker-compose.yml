@@ -52,6 +52,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  # Redis: liga as duas réplicas do servidor para o Socket.IO
+  # (um evento emitido numa réplica chega aos utilizadores ligados à outra)
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
 
   ia:
     build: ./ia_service
@@ -77,12 +84,18 @@ services:
       # Os lembretes de prazos já são enviados pelo servidor do PC
       LEMBRETES_ATIVOS: "false"
       TZ: Europe/Lisbon
+      # Dentro do Docker, o Redis chama-se "redis"
+      REDIS_URL: redis://redis:6379
+    ports:
+      # Só para testes: aceder a esta réplica diretamente, sem passar pelo balanceador
+      - "3001:3000"
     volumes:
       # A mesma pasta de anexos que o servidor do PC usa
       - ./servidor/uploads:/app/uploads
     depends_on:
       - balanceador-backend
       - ia
+      - redis
 
   frontend:
     image: nginx:1.29-alpine

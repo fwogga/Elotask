@@ -13,10 +13,13 @@ import {
 
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarPerfil,
+  verificarAcessoProjeto
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
+
+router.use("/:id_projeto/tarefas", autenticarToken, verificarAcessoProjeto);
 
 // Criar tarefa
 router.post(

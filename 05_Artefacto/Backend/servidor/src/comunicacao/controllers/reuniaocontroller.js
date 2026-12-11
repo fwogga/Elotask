@@ -14,7 +14,8 @@ async function listar(req, res) {
     const ate = v.dataFiltro(q.ate, 'ate', true);
     if (de && ate && ate < de) throw erro.badRequest('"ate" não pode ser anterior a "de".');
     const estado = v.opcao(q.estado, ['agendada', 'em_curso', 'concluida', 'cancelada'], 'estado');
-    ok(res, await service.listar(req.utilizador.id, { de, ate, estado }));
+    const idProjeto = v.inteiroPositivoOpcional(q.id_projeto, 'id_projeto');
+    ok(res, await service.listar(req.utilizador.id, { de, ate, estado, idProjeto }));
 }
 
 async function obter(req, res) {
@@ -31,6 +32,7 @@ async function criar(req, res) {
         tipoReuniao: v.opcao(b.tipo_reuniao, TIPOS, 'tipo_reuniao') || 'online',
         localizacao: v.texto(b.localizacao, 'localizacao', { max: 255 }),
         linkReuniao: v.urlHttp(b.link_reuniao, 'link_reuniao'),
+        idProjeto: v.inteiroPositivoOpcional(b.id_projeto, 'id_projeto'),
         participantes: v.listaIds(b.participantes, 'participantes')
     };
     ok(res, await service.criar(req.utilizador, dados), 201);
@@ -46,6 +48,7 @@ async function atualizar(req, res) {
     if (b.tipo_reuniao !== undefined) alteracoes.tipoReuniao = v.opcao(b.tipo_reuniao, TIPOS, 'tipo_reuniao', { obrigatorio: true });
     if (b.localizacao !== undefined) alteracoes.localizacao = v.texto(b.localizacao, 'localizacao', { max: 255 });
     if (b.link_reuniao !== undefined) alteracoes.linkReuniao = v.urlHttp(b.link_reuniao, 'link_reuniao');
+    if (b.id_projeto !== undefined) alteracoes.idProjeto = v.inteiroPositivoOpcional(b.id_projeto, 'id_projeto');
     if (!Object.keys(alteracoes).length) throw erro.badRequest('Nenhum campo para atualizar.');
 
     ok(res, await service.atualizar(req.params.idReuniao, req.utilizador, alteracoes));

@@ -10,10 +10,7 @@ import {
   reativarEvento
 } from "../controllers/calendarioController.js";
 
-import {
-  autenticarToken,
-  autorizarPerfil
-} from "../middlewares/autenticacaoMiddleware.js";
+import { autenticarToken } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
 
@@ -23,11 +20,7 @@ router.use(autenticarToken);
 router.get("/", consultarCalendario);
 
 // Eventos inativos (antes da rota com :id)
-router.get(
-  "/eventos/inativos",
-  autorizarPerfil("admin", "gestor"),
-  listarEventosInativos
-);
+router.get("/eventos/inativos", listarEventosInativos);
 
 // Criar evento
 router.post("/eventos", criarEvento);
@@ -42,10 +35,6 @@ router.put("/eventos/:id", atualizarEvento);
 router.delete("/eventos/:id", eliminarEvento);
 
 // Reativar evento
-router.patch(
-  "/eventos/:id/reativar",
-  autorizarPerfil("admin", "gestor"),
-  reativarEvento
-);
+router.patch("/eventos/:id/reativar", reativarEvento);
 
 export default router;

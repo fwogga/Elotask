@@ -1713,3 +1713,34 @@ ADD COLUMN numero_colaboradores INT UNSIGNED NOT NULL DEFAULT 1;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+
+-- --------------------------------------------------------
+-- Alterações da 2.ª entrega — Pessoa 2 (backend)
+-- Quem já tem a base de dados criada deve correr só este bloco no phpMyAdmin.
+-- --------------------------------------------------------
+
+-- 3.4 Calendário e reuniões: eventos e reuniões podem pertencer a um projeto (NULL = pessoal)
+ALTER TABLE `eventos_calendario`
+  ADD COLUMN `id_projeto` INT UNSIGNED NULL DEFAULT NULL AFTER `id_criador`;
+
+ALTER TABLE `reunioes`
+  ADD COLUMN `id_projeto` INT UNSIGNED NULL DEFAULT NULL AFTER `id_criador`;
+
+ALTER TABLE `eventos_calendario`
+  ADD CONSTRAINT `fk_eventos_calendario_projeto`
+  FOREIGN KEY (`id_projeto`) REFERENCES `projetos` (`id_projeto`)
+  ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `reunioes`
+  ADD CONSTRAINT `fk_reunioes_projeto`
+  FOREIGN KEY (`id_projeto`) REFERENCES `projetos` (`id_projeto`)
+  ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- 3.4 Lembretes de reuniões: quando cada participante recebeu o lembrete (evita duplicados)
+ALTER TABLE `reuniao_participantes`
+  ADD COLUMN `lembrete_enviado` DATETIME NULL DEFAULT NULL;
+
+-- 3.5 Lembretes de prazos: no máximo um lembrete de cada tipo por tarefa e utilizador
+ALTER TABLE `lembretes_prazos`
+  ADD UNIQUE KEY `uk_lembrete_tarefa_utilizador_tipo` (`id_tarefa`, `id_utilizador`, `tipo_lembrete`);

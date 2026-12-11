@@ -1,5 +1,44 @@
 import pool from "../../comunicacao/config/database.js";
 import { registrarAlteracao } from "./historicoController.js";
+import notificacaoService from "../../comunicacao/services/notificacaoservice.js";
+
+// Nomes dos estados como aparecem nas notificações
+const NOMES_ESTADO_PROJETO = {
+  planeado: "planeado",
+  em_curso: "em curso",
+  concluido: "concluído",
+  suspenso: "suspenso",
+  cancelado: "cancelado"
+};
+
+// Avisa o gestor e os membros ativos de que o estado do projeto mudou
+// (exceto quem fez a alteração). "Melhor esforço": se falhar, o estado já mudou.
+async function notificarMudancaEstadoProjeto(idProjeto, novoEstado, quem) {
+  const [projetos] = await pool.query(
+    "SELECT nome, id_criador FROM projetos WHERE id_projeto = ?",
+    [idProjeto]
+  );
+  if (projetos.length === 0) return;
+
+  const [membros] = await pool.query(
+    "SELECT id_utilizador FROM projeto_membros WHERE id_projeto = ? AND estado = 'ativo'",
+    [idProjeto]
+  );
+
+  const destinatarios = new Set([projetos[0].id_criador, ...membros.map((m) => m.id_utilizador)]);
+  destinatarios.delete(quem.id);
+
+  for (const idUtilizador of destinatarios) {
+    await notificacaoService.criar({
+      idUtilizador,
+      tipo: "projeto",
+      titulo: "Estado do projeto alterado",
+      mensagem: `${quem.nome} mudou o projeto "${projetos[0].nome}" para "${NOMES_ESTADO_PROJETO[novoEstado]}".`,
+      entidadeTipo: "projeto",
+      entidadeId: idProjeto
+    });
+  }
+}
 
 // POST /projetos
 export async function criarProjeto(req, res) {
@@ -36,9 +75,9 @@ export async function criarProjeto(req, res) {
 
     // Verificar se a data de fim é posterior à data de início
     if (
-      data_inicio &&
-      data_fim &&
-      new Date(data_fim) < new Date(data_inicio)
+        data_inicio &&
+        data_fim &&
+        new Date(data_fim) < new Date(data_inicio)
     ) {
       return res.status(400).json({
         sucesso: false,
@@ -51,23 +90,23 @@ export async function criarProjeto(req, res) {
 
     // Inserir o projeto na base de dados
     const [resultado] = await pool.query(
-      `INSERT INTO projetos
-       (nome, descricao, id_criador, data_inicio, data_fim)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        nome.trim(),
-        descricao || null,
-        id_criador,
-        data_inicio || null,
-        data_fim || null
-      ]
+        `INSERT INTO projetos
+           (nome, descricao, id_criador, data_inicio, data_fim)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          nome.trim(),
+          descricao || null,
+          id_criador,
+          data_inicio || null,
+          data_fim || null
+        ]
     );
 
     await registrarAlteracao({
-        id_utilizador: id_criador,
-        id_projeto: resultado.insertId,
-        tipo_alteracao: "criacao_projeto",
-        descricao: `Criou o projeto "${nome.trim()}".`
+      id_utilizador: id_criador,
+      id_projeto: resultado.insertId,
+      tipo_alteracao: "criacao_projeto",
+      descricao: `Criou o projeto "${nome.trim()}".`
     });
 
     return res.status(201).json({
@@ -90,21 +129,28 @@ export async function criarProjeto(req, res) {
 export async function listarProjetos(req, res) {
   try {
     const [projetos] = await pool.query(
-      `SELECT
-         p.id_projeto,
-         p.nome,
-         p.descricao,
-         p.data_inicio,
-         p.data_fim,
-         p.estado,
-         p.data_criacao,
-         u.id_utilizador AS id_criador,
-         u.nome AS nome_criador,
-         u.email AS email_criador
-       FROM projetos p
-       INNER JOIN utilizadores u
-         ON p.id_criador = u.id_utilizador
-       ORDER BY p.data_criacao DESC`
+        `SELECT
+           p.id_projeto,
+           p.nome,
+           p.descricao,
+           p.data_inicio,
+           p.data_fim,
+           p.estado,
+           p.data_criacao,
+           u.id_utilizador AS id_criador,
+           u.nome AS nome_criador,
+           u.email AS email_criador
+         FROM projetos p
+                INNER JOIN utilizadores u
+                           ON p.id_criador = u.id_utilizador
+         WHERE ? = 'admin'
+            OR p.id_criador = ?
+            OR EXISTS (SELECT 1 FROM projeto_membros pm
+                       WHERE pm.id_projeto = p.id_projeto
+                         AND pm.id_utilizador = ?
+                         AND pm.estado = 'ativo')
+         ORDER BY p.data_criacao DESC`,
+        [req.utilizador.perfil, req.utilizador.id, req.utilizador.id]
     );
 
     return res.status(200).json({
@@ -138,22 +184,22 @@ export async function obterProjetoPorId(req, res) {
 
     // Procurar o projeto na base de dados
     const [projetos] = await pool.query(
-      `SELECT
-         p.id_projeto,
-         p.nome,
-         p.descricao,
-         p.data_inicio,
-         p.data_fim,
-         p.estado,
-         p.data_criacao,
-         u.id_utilizador AS id_criador,
-         u.nome AS nome_criador,
-         u.email AS email_criador
-       FROM projetos p
-       INNER JOIN utilizadores u
-         ON p.id_criador = u.id_utilizador
-       WHERE p.id_projeto = ?`,
-      [id]
+        `SELECT
+           p.id_projeto,
+           p.nome,
+           p.descricao,
+           p.data_inicio,
+           p.data_fim,
+           p.estado,
+           p.data_criacao,
+           u.id_utilizador AS id_criador,
+           u.nome AS nome_criador,
+           u.email AS email_criador
+         FROM projetos p
+                INNER JOIN utilizadores u
+                           ON p.id_criador = u.id_utilizador
+         WHERE p.id_projeto = ?`,
+        [id]
     );
 
     // Verificar se o projeto existe
@@ -202,8 +248,8 @@ export async function atualizarProjeto(req, res) {
 
     // Validar o nome
     if (
-      typeof nome !== "string" ||
-      nome.trim() === ""
+        typeof nome !== "string" ||
+        nome.trim() === ""
     ) {
       return res.status(400).json({
         sucesso: false,
@@ -229,8 +275,8 @@ export async function atualizarProjeto(req, res) {
 
     // Validar as datas
     if (
-      data_inicio &&
-      isNaN(Date.parse(data_inicio))
+        data_inicio &&
+        isNaN(Date.parse(data_inicio))
     ) {
       return res.status(400).json({
         sucesso: false,
@@ -239,8 +285,8 @@ export async function atualizarProjeto(req, res) {
     }
 
     if (
-      data_fim &&
-      isNaN(Date.parse(data_fim))
+        data_fim &&
+        isNaN(Date.parse(data_fim))
     ) {
       return res.status(400).json({
         sucesso: false,
@@ -250,9 +296,9 @@ export async function atualizarProjeto(req, res) {
 
     // Verificar a ordem das datas
     if (
-      data_inicio &&
-      data_fim &&
-      new Date(data_fim) < new Date(data_inicio)
+        data_inicio &&
+        data_fim &&
+        new Date(data_fim) < new Date(data_inicio)
     ) {
       return res.status(400).json({
         sucesso: false,
@@ -262,10 +308,10 @@ export async function atualizarProjeto(req, res) {
 
     // Verificar se o projeto existe
     const [projetos] = await pool.query(
-      `SELECT id_projeto
-       FROM projetos
-       WHERE id_projeto = ?`,
-      [id]
+        `SELECT id_projeto
+         FROM projetos
+         WHERE id_projeto = ?`,
+        [id]
     );
 
     if (projetos.length === 0) {
@@ -277,28 +323,28 @@ export async function atualizarProjeto(req, res) {
 
     // Atualizar os dados do projeto
     await pool.query(
-      `UPDATE projetos
-       SET nome = ?,
-           descricao = ?,
-           data_inicio = ?,
-           data_fim = ?,
-           estado = ?
-       WHERE id_projeto = ?`,
-      [
-        nome.trim(),
-        descricao || null,
-        data_inicio || null,
-        data_fim || null,
-        estado,
-        id
-      ]
+        `UPDATE projetos
+         SET nome = ?,
+             descricao = ?,
+             data_inicio = ?,
+             data_fim = ?,
+             estado = ?
+         WHERE id_projeto = ?`,
+        [
+          nome.trim(),
+          descricao || null,
+          data_inicio || null,
+          data_fim || null,
+          estado,
+          id
+        ]
     );
 
     await registrarAlteracao({
-        id_utilizador: req.utilizador.id,
-        id_projeto: Number(id),
-        tipo_alteracao: "atualizacao_projeto",
-        descricao: `Atualizou os dados do projeto "${nome.trim()}".`
+      id_utilizador: req.utilizador.id,
+      id_projeto: Number(id),
+      tipo_alteracao: "atualizacao_projeto",
+      descricao: `Atualizou os dados do projeto "${nome.trim()}".`
     });
 
     return res.status(200).json({
@@ -346,8 +392,8 @@ export async function atualizarEstadoProjeto(req, res) {
     }
 
     const [projetos] = await pool.query(
-      "SELECT id_projeto FROM projetos WHERE id_projeto = ?",
-      [id]
+        "SELECT id_projeto FROM projetos WHERE id_projeto = ?",
+        [id]
     );
 
     if (projetos.length === 0) {
@@ -358,8 +404,8 @@ export async function atualizarEstadoProjeto(req, res) {
     }
 
     await pool.query(
-      "UPDATE projetos SET estado = ? WHERE id_projeto = ?",
-      [estado, id]
+        "UPDATE projetos SET estado = ? WHERE id_projeto = ?",
+        [estado, id]
     );
 
     await registrarAlteracao({
@@ -368,6 +414,10 @@ export async function atualizarEstadoProjeto(req, res) {
       tipo_alteracao: "alteracao_estado_projeto",
       descricao: `Alterou o estado do projeto para "${estado}".`
     });
+
+    // Avisar o gestor e os membros (sem esperar: não atrasa a resposta)
+    notificarMudancaEstadoProjeto(Number(id), estado, req.utilizador)
+      .catch((erro) => console.error("Erro ao notificar a mudança de estado do projeto:", erro.message));
 
     return res.status(200).json({
       sucesso: true,
