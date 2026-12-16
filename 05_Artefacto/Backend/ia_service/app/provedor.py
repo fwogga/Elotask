@@ -82,10 +82,31 @@ class ProvedorSimulado(Provedor):
                 texto = "Tarefas com os prazos mais próximos:\n" + "\n".join(linhas)
             else:
                 texto = "Nenhuma das tarefas abertas tem prazo definido."
+        
         elif re.search(r"reuni|decis", pergunta) and ctx.reunioes:
-            linhas = [f"- {r.titulo}: " + ("; ".join(r.decisoes) if r.decisoes else "sem decisões registadas")
-                      for r in ctx.reunioes[:5]]
+            linhas = []
+
+            for reuniao in ctx.reunioes[:5]:
+                linhas.append(f"- Reunião: {reuniao.titulo}")
+
+                if not reuniao.decisoes:
+                    linhas.append("  Sem decisões registadas.")
+                    continue
+
+                for decisao in reuniao.decisoes[:30]:
+                    responsavel = decisao.responsavel or "Não atribuído"
+                    estado = decisao.estado_validacao
+                    data = decisao.data_decisao.strftime("%d/%m/%Y %H:%M") if decisao.data_decisao else "Não indicada"
+
+                    linhas.append(
+                        f"  - Decisão: {decisao.descricao}\n"
+                        f"    Responsável: {responsavel}\n"
+                        f"    Estado: {estado}\n"
+                        f"    Data: {data}"
+                    )
+
             texto = "Decisões das reuniões mais recentes:\n" + "\n".join(linhas)
+
         elif abertas:
             ordenadas = sorted(abertas, key=lambda t: ESCALA.index(t.prioridade), reverse=True)[:5]
             linhas = [f"- {t.titulo} (prioridade {t.prioridade})" for t in ordenadas]

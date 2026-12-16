@@ -1,5 +1,6 @@
 import pool from "../../comunicacao/config/database.js";
 import { registrarAlteracao } from "./historicoController.js";
+import notificacaoService from "../../comunicacao/services/notificacaoservice.js";
 
 // ALTERAÇÃO: função auxiliar para confirmar se o utilizador autenticado
 // é o criador do projeto. A gestão deixa de depender dos antigos perfis.
@@ -453,6 +454,46 @@ export async function atualizarEstadoProjeto(req, res) {
       tipo_alteracao: "alteracao_estado_projeto",
       descricao: `Alterou o estado do projeto para "${estado}".`
     });
+
+    // Notificar os restantes membros ativos do projeto
+    try {
+      const [membros] = await pool.query(
+    `SELECT pm.id_utilizador, p.nome AS nome_projeto
+     FROM projeto_membros pm
+     INNER JOIN utilizadores u
+       ON pm.id_utilizador = u.id_utilizador
+     INNER JOIN projetos p
+       ON pm.id_projeto = p.id_projeto
+     WHERE pm.id_projeto = ?
+       AND pm.estado = 'ativo'
+       AND u.estado = 'ativo'
+       AND pm.id_utilizador != ?`,
+    [id, req.utilizador.id]
+    );
+
+  for (const membro of membros) {
+    try {
+      await notificacaoService.criar({
+        idUtilizador: membro.id_utilizador,
+        tipo: "projeto",
+        titulo: "Estado do projeto atualizado",
+        mensagem: `O estado do projeto "${membro.nome_projeto}" foi alterado para "${estado}".`,
+        entidadeTipo: "projeto",
+        entidadeId: Number(id)
+      });
+    } catch (erroNotificacao) {
+      console.error(
+        `[projetos] Falha ao notificar o utilizador ${membro.id_utilizador}:`,
+        erroNotificacao.message
+      );
+    }
+  }
+} catch (erroNotificacao) {
+  console.error(
+    "[projetos] Falha ao consultar os membros para notificação:",
+    erroNotificacao.message
+  );
+}
 
     return res.status(200).json({
       sucesso: true,

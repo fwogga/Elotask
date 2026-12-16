@@ -15,7 +15,7 @@ import {
   autorizarConvite
 } from "../middlewares/autenticacaoMiddleware.js";
 
-const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const perfisAplicacao = ["admin", "gestor", "colaborador", "estudante"];
 const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
 export const convitesRecebidosRouter = Router();

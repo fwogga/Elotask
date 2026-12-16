@@ -36,13 +36,27 @@ async function listarPorReuniao(idReuniao, db) {
 /** Só decisões confirmadas ou pendentes (as rejeitadas não entram no contexto da IA). */
 async function listarDescricoesPorReunioes(idsReunioes, db) {
     if (!idsReunioes.length) return [];
+
     const [rows] = await exec(db).query(
-        `SELECT id_reuniao, descricao FROM decisoes_reuniao
-          WHERE id_reuniao IN (?) AND estado_validacao <> 'rejeitada' ORDER BY id_decisao`,
+        `SELECT
+            d.id_reuniao,
+            d.descricao,
+            d.id_responsavel,
+            u.nome AS nome_responsavel,
+            d.data_decisao,
+            d.estado_validacao
+         FROM decisoes_reuniao d
+         LEFT JOIN utilizadores u
+            ON u.id_utilizador = d.id_responsavel
+         WHERE d.id_reuniao IN (?)
+           AND d.estado_validacao <> 'rejeitada'
+         ORDER BY d.id_decisao`,
         [idsReunioes]
     );
+
     return rows;
 }
+
 
 async function atualizarValidacao(idDecisao, estado, db) {
     const [r] = await exec(db).query(

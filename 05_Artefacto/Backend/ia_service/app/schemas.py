@@ -37,10 +37,18 @@ class TarefaContexto(Pedido):
     responsaveis: list[str] = Field(default_factory=list, max_length=20)  # só nomes
 
 
+class DecisaoContexto(Pedido):
+    descricao: str = Field(max_length=2000)
+    responsavel: str | None = Field(default=None, max_length=150)
+    data_decisao: datetime | None = None
+    estado_validacao: Literal["pendente", "confirmada", "rejeitada"]
+
+
+
 class ReuniaoContexto(Pedido):
     titulo: str = Field(max_length=150)
     resumo: str | None = Field(default=None, max_length=5000)
-    decisoes: list[str] = Field(default_factory=list, max_length=30)
+    decisoes: list[DecisaoContexto] = Field(default_factory=list, max_length=30)
 
 
 class ContextoChat(Pedido):

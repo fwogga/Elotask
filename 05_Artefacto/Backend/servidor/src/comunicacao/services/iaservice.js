@@ -89,26 +89,46 @@ async function listarMensagens(idConversaIa, idUtilizador, paginacao) {
 }
 
 /** Contexto para o chat: o projeto da conversa (se o utilizador ainda lá pertencer) e as suas reuniões resumidas. */
+
 async function montarContextoChat(conversa, idUtilizador) {
     const contexto = { projeto: null, tarefas: [], reunioes: [] };
 
     if (conversa.id_projeto && (await projetoModel.ehMembro(conversa.id_projeto, idUtilizador))) {
         const projeto = await projetoModel.obterPorId(conversa.id_projeto);
+
         if (projeto) {
-            contexto.projeto = { nome: corte(projeto.nome, 150), descricao: corte(projeto.descricao, 2000) };
-            contexto.tarefas = (await projetoModel.listarTarefasParaIA(conversa.id_projeto)).map(paraTarefaContexto);
+            contexto.projeto = {
+                nome: corte(projeto.nome, 150),
+                descricao: corte(projeto.descricao, 2000)
+            };
+
+            contexto.tarefas = (await projetoModel.listarTarefasParaIA(conversa.id_projeto))
+                .map(paraTarefaContexto);
         }
     }
 
     const reunioes = await resumoModel.listarRecentesDoUtilizador(idUtilizador, 5);
+
     if (reunioes.length) {
-        const decisoes = await decisaoModel.listarDescricoesPorReunioes(reunioes.map((r) => r.id_reuniao));
+        const decisoes = await decisaoModel.listarDescricoesPorReunioes(
+            reunioes.map((r) => r.id_reuniao)
+        );
+
         contexto.reunioes = reunioes.map((r) => ({
             titulo: corte(r.titulo, 150),
             resumo: corte(r.resumo, 5000),
-            decisoes: decisoes.filter((d) => d.id_reuniao === r.id_reuniao).slice(0, 30).map((d) => d.descricao)
+            decisoes: decisoes
+                .filter((d) => d.id_reuniao === r.id_reuniao)
+                .slice(0, 30)
+                .map((d) => ({
+                    descricao: corte(d.descricao, 2000),
+                    responsavel: corte(d.nome_responsavel, 150),
+                    data_decisao: paraIso(d.data_decisao),
+                    estado_validacao: d.estado_validacao
+                }))
         }));
     }
+
     return contexto;
 }
 

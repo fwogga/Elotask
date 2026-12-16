@@ -1,4 +1,5 @@
 import pool from "../../comunicacao/config/database.js";
+import notificacaoService from "../../comunicacao/services/notificacaoservice.js";
 
 export async function atribuirResponsavelTarefa(req, res) {
   try {
@@ -22,13 +23,13 @@ export async function atribuirResponsavelTarefa(req, res) {
 
     // Verificar se a tarefa existe e está ativa
     const [tarefas] = await pool.query(
-      `SELECT id_tarefa
-       FROM tarefas
-       WHERE id_tarefa = ?
-         AND id_projeto = ?
-         AND estado_registo = 'ativo'`,
+      `SELECT id_tarefa, titulo
+      FROM tarefas
+      WHERE id_tarefa = ?
+      AND id_projeto = ?
+      AND estado_registo = 'ativo'`,
       [id_tarefa, id_projeto]
-    );
+      );
 
     if (tarefas.length === 0) {
       return res.status(404).json({
@@ -39,14 +40,14 @@ export async function atribuirResponsavelTarefa(req, res) {
 
     // Verificar se o utilizador pertence ao projeto
     const [membros] = await pool.query(
-      `SELECT pm.id_utilizador
-       FROM projeto_membros pm
-       INNER JOIN utilizadores u
-         ON pm.id_utilizador = u.id_utilizador
-       WHERE pm.id_projeto = ?
-         AND pm.id_utilizador = ?
-         AND pm.estado = 'ativo'
-         AND u.estado = 'ativo'`,
+      `SELECT pm.id_utilizador, u.nome
+      FROM projeto_membros pm
+      INNER JOIN utilizadores u
+        ON pm.id_utilizador = u.id_utilizador
+      WHERE pm.id_projeto = ?
+      AND pm.id_utilizador = ?
+      AND pm.estado = 'ativo'
+      AND u.estado = 'ativo'`,
       [id_projeto, id_utilizador]
     );
 
@@ -80,6 +81,23 @@ export async function atribuirResponsavelTarefa(req, res) {
        VALUES (?, ?)`,
       [id_tarefa, id_utilizador]
     );
+
+    // Notificar o responsável atribuído
+  try {
+    await notificacaoService.criar({
+    idUtilizador: Number(id_utilizador),
+    tipo: "tarefa",
+    titulo: "Nova tarefa atribuída",
+    mensagem: `Foi-te atribuída a tarefa "${tarefas[0].titulo}".`,
+    entidadeTipo: "tarefa",
+    entidadeId: Number(id_tarefa)
+    });
+  } catch (erroNotificacao) {
+  console.error(
+    "[tarefas] Falha ao notificar o responsável:",
+    erroNotificacao.message
+    );
+  }
 
     return res.status(201).json({
       sucesso: true,

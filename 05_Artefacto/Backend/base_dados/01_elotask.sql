@@ -560,33 +560,6 @@ INSERT INTO `participantes_chamada` (`id_chamada`, `id_utilizador`, `data_entrad
 -- --------------------------------------------------------
 
 --
--- Table structure for table `pedidos_ausencia`
---
-
-CREATE TABLE `pedidos_ausencia` (
-  `id_pedido` int(10) UNSIGNED NOT NULL,
-  `id_utilizador` int(10) UNSIGNED NOT NULL,
-  `tipo_ausencia` enum('ferias','folga','outra') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `data_inicio` date NOT NULL,
-  `data_fim` date NOT NULL,
-  `motivo` text COLLATE utf8mb4_unicode_ci,
-  `estado` enum('pendente','aprovado','rejeitado','cancelado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pendente',
-  `data_pedido` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `id_aprovador` int(10) UNSIGNED DEFAULT NULL,
-  `data_decisao` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `pedidos_ausencia`
---
-
-INSERT INTO `pedidos_ausencia` (`id_pedido`, `id_utilizador`, `tipo_ausencia`, `data_inicio`, `data_fim`, `motivo`, `estado`, `data_pedido`, `id_aprovador`, `data_decisao`) VALUES
-(1, 3, 'folga', '2026-11-06', '2026-11-06', 'Pedido de folga para tratar de assuntos pessoais.', 'pendente', '2026-10-18 13:00:00', NULL, NULL),
-(2, 4, 'ferias', '2026-12-10', '2026-12-12', 'Pedido de férias.', 'aprovado', '2026-10-10 10:00:00', 1, '2026-10-11 09:00:00');
-
--- --------------------------------------------------------
-
---
 -- Table structure for table `projetos`
 --
 
@@ -847,52 +820,6 @@ INSERT INTO `tarefa_responsaveis` (`id_tarefa`, `id_utilizador`, `data_atribuica
 -- --------------------------------------------------------
 
 --
--- Table structure for table `turnos`
---
-
-CREATE TABLE `turnos` (
-  `id_turno` int(10) UNSIGNED NOT NULL,
-  `nome` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `hora_inicio` time NOT NULL,
-  `hora_fim` time NOT NULL,
-  `data_turno` date NOT NULL,
-  `descricao` text COLLATE utf8mb4_unicode_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `turnos`
---
-
-INSERT INTO `turnos` (`id_turno`, `nome`, `hora_inicio`, `hora_fim`, `data_turno`, `descricao`) VALUES
-(1, 'Turno da manhã', '09:00:00', '13:00:00', '2026-10-19', 'Turno de trabalho da manhã.'),
-(2, 'Turno da tarde', '14:00:00', '18:00:00', '2026-10-19', 'Turno de trabalho da tarde.');
-
--- --------------------------------------------------------
-
---
--- Table structure for table `turno_colaboradores`
---
-
-CREATE TABLE `turno_colaboradores` (
-  `id_turno` int(10) UNSIGNED NOT NULL,
-  `id_utilizador` int(10) UNSIGNED NOT NULL,
-  `estado` enum('atribuido','confirmado','cancelado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'atribuido',
-  `data_atribuicao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `turno_colaboradores`
---
-
-INSERT INTO `turno_colaboradores` (`id_turno`, `id_utilizador`, `estado`, `data_atribuicao`) VALUES
-(1, 2, 'confirmado', '2026-10-18 14:00:00'),
-(1, 3, 'confirmado', '2026-10-18 14:05:00'),
-(2, 4, 'atribuido', '2026-10-18 14:10:00'),
-(2, 5, 'atribuido', '2026-10-18 14:15:00');
-
--- --------------------------------------------------------
-
---
 -- Table structure for table `utilizadores`
 --
 
@@ -901,7 +828,7 @@ CREATE TABLE `utilizadores` (
   `nome` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `tipo_utilizador` enum('admin','colaborador') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'colaborador',
+  `tipo_utilizador` enum('admin','gestor','colaborador','estudante') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'estudante',
   `telefone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `foto_perfil` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `cargo` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1089,15 +1016,6 @@ ALTER TABLE `participantes_chamada`
   ADD KEY `fk_participantes_chamada_utilizador` (`id_utilizador`);
 
 --
--- Indexes for table `pedidos_ausencia`
---
-ALTER TABLE `pedidos_ausencia`
-  ADD PRIMARY KEY (`id_pedido`),
-  ADD KEY `fk_pedidos_ausencia_utilizador` (`id_utilizador`),
-  ADD KEY `fk_pedidos_ausencia_aprovador` (`id_aprovador`),
-  ADD KEY `idx_ausencias_datas` (`data_inicio`,`data_fim`);
-
---
 -- Indexes for table `projetos`
 --
 ALTER TABLE `projetos`
@@ -1173,19 +1091,6 @@ ALTER TABLE `tarefas`
 ALTER TABLE `tarefa_responsaveis`
   ADD PRIMARY KEY (`id_tarefa`,`id_utilizador`),
   ADD KEY `fk_tarefa_responsaveis_utilizador` (`id_utilizador`);
-
---
--- Indexes for table `turnos`
---
-ALTER TABLE `turnos`
-  ADD PRIMARY KEY (`id_turno`);
-
---
--- Indexes for table `turno_colaboradores`
---
-ALTER TABLE `turno_colaboradores`
-  ADD PRIMARY KEY (`id_turno`,`id_utilizador`),
-  ADD KEY `fk_turno_colaboradores_utilizador` (`id_utilizador`);
 
 --
 -- Indexes for table `utilizadores`
@@ -1301,12 +1206,6 @@ ALTER TABLE `notificacoes`
   MODIFY `id_notificacao` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
--- AUTO_INCREMENT for table `pedidos_ausencia`
---
-ALTER TABLE `pedidos_ausencia`
-  MODIFY `id_pedido` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
-
---
 -- AUTO_INCREMENT for table `projetos`
 --
 ALTER TABLE `projetos`
@@ -1347,12 +1246,6 @@ ALTER TABLE `sugestoes_organizacao`
 --
 ALTER TABLE `tarefas`
   MODIFY `id_tarefa` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
-
---
--- AUTO_INCREMENT for table `turnos`
---
-ALTER TABLE `turnos`
-  MODIFY `id_turno` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `utilizadores`
@@ -1508,13 +1401,6 @@ ALTER TABLE `participantes_chamada`
   ADD CONSTRAINT `fk_participantes_chamada_utilizador` FOREIGN KEY (`id_utilizador`) REFERENCES `utilizadores` (`id_utilizador`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 --
--- Constraints for table `pedidos_ausencia`
---
-ALTER TABLE `pedidos_ausencia`
-  ADD CONSTRAINT `fk_pedidos_ausencia_aprovador` FOREIGN KEY (`id_aprovador`) REFERENCES `utilizadores` (`id_utilizador`) ON DELETE SET NULL ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_pedidos_ausencia_utilizador` FOREIGN KEY (`id_utilizador`) REFERENCES `utilizadores` (`id_utilizador`) ON UPDATE CASCADE;
-
---
 -- Constraints for table `projetos`
 --
 ALTER TABLE `projetos`
@@ -1580,20 +1466,14 @@ ALTER TABLE `tarefa_responsaveis`
   ADD CONSTRAINT `fk_tarefa_responsaveis_tarefa` FOREIGN KEY (`id_tarefa`) REFERENCES `tarefas` (`id_tarefa`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_tarefa_responsaveis_utilizador` FOREIGN KEY (`id_utilizador`) REFERENCES `utilizadores` (`id_utilizador`) ON DELETE CASCADE ON UPDATE CASCADE;
 
---
--- Constraints for table `turno_colaboradores`
---
-ALTER TABLE `turno_colaboradores`
-  ADD CONSTRAINT `fk_turno_colaboradores_turno` FOREIGN KEY (`id_turno`) REFERENCES `turnos` (`id_turno`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_turno_colaboradores_utilizador` FOREIGN KEY (`id_utilizador`) REFERENCES `utilizadores` (`id_utilizador`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 -- New alterations
 
 ALTER TABLE utilizadores
 MODIFY COLUMN tipo_utilizador
-ENUM('admin', 'gestor', 'colaborador')
-NOT NULL DEFAULT 'colaborador';
+ENUM('admin', 'gestor', 'colaborador', 'estudante')
+NOT NULL DEFAULT 'estudante';
 
 ALTER TABLE equipas
 ADD COLUMN estado ENUM('ativa', 'inativa')
@@ -1622,58 +1502,6 @@ ADD COLUMN estado_registo
 ENUM('ativo', 'inativo')
 NOT NULL DEFAULT 'ativo';
 
-ALTER TABLE turnos
-ADD COLUMN estado_registo
-ENUM('ativo', 'inativo')
-NOT NULL DEFAULT 'ativo';
-
-CREATE TABLE IF NOT EXISTS controlo_concorrencia_turnos (
-    id INT NOT NULL PRIMARY KEY
-) ENGINE=InnoDB;
-
-INSERT IGNORE INTO controlo_concorrencia_turnos (id)
-VALUES (1);
-
-ALTER TABLE pedidos_ausencia
-ADD COLUMN estado_registo ENUM('ativo', 'inativo')
-NOT NULL DEFAULT 'ativo';
-
-CREATE TABLE pedidos_troca_turno (
-    id_pedido INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_solicitante INT UNSIGNED NOT NULL,
-    id_destinatario INT UNSIGNED NOT NULL,
-    id_turno_solicitante INT UNSIGNED NOT NULL,
-    id_turno_destinatario INT UNSIGNED NOT NULL,
-
-    motivo VARCHAR(255),
-
-    estado ENUM(
-        'pendente',
-        'aceite',
-        'recusado',
-        'aprovado',
-        'rejeitado',
-        'cancelado'
-    ) DEFAULT 'pendente',
-
-    data_pedido DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    PRIMARY KEY (id_pedido),
-
-    FOREIGN KEY (id_solicitante)
-        REFERENCES utilizadores(id_utilizador),
-
-    FOREIGN KEY (id_destinatario)
-        REFERENCES utilizadores(id_utilizador),
-
-    FOREIGN KEY (id_turno_solicitante)
-        REFERENCES turnos(id_turno),
-
-    FOREIGN KEY (id_turno_destinatario)
-        REFERENCES turnos(id_turno)
-
-) ENGINE=InnoDB;
-
 ALTER TABLE eventos_calendario
 MODIFY id_evento INT UNSIGNED NOT NULL AUTO_INCREMENT;
 
@@ -1683,32 +1511,6 @@ MODIFY id_alteracao INT UNSIGNED NOT NULL AUTO_INCREMENT;
 ALTER TABLE eventos_calendario
 ADD COLUMN estado_registo ENUM('ativo', 'inativo')
 NOT NULL DEFAULT 'ativo';
-
-CREATE TABLE disponibilidades_colaborador (
-    id_disponibilidade INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_utilizador INT UNSIGNED NOT NULL,
-    dia_semana ENUM(
-        'segunda',
-        'terca',
-        'quarta',
-        'quinta',
-        'sexta',
-        'sabado',
-        'domingo'
-    ) NOT NULL,
-    hora_inicio TIME NOT NULL,
-    hora_fim TIME NOT NULL,
-
-    PRIMARY KEY (id_disponibilidade),
-
-    CONSTRAINT fk_disponibilidade_utilizador
-        FOREIGN KEY (id_utilizador)
-        REFERENCES utilizadores(id_utilizador)
-        ON DELETE CASCADE
-);
-
-ALTER TABLE turnos
-ADD COLUMN numero_colaboradores INT UNSIGNED NOT NULL DEFAULT 1;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;

@@ -1,4 +1,4 @@
-// Servidor único do EloTask: API principal (projetos, tarefas, turnos...) e
+// Servidor único do EloTask: API principal (projetos, tarefas, calendário...) e
 // comunicação (mensagens, reuniões, chamadas, IA) na mesma porta e na mesma base de dados.
 import "dotenv/config";
 import http from "node:http";

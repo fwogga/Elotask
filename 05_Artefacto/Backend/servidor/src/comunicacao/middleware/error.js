@@ -42,7 +42,7 @@ function tratarErros(err, req, res, next) {
 
     if (status >= 500) console.error(`[erro] ${req.method} ${req.originalUrl}`, err);
 
-    const corpo = { sucesso: false, erro: mensagem };
+    const corpo = { sucesso: false, erro: mensagem, mensagem };
     if (detalhes) corpo.detalhes = detalhes;
     if (status >= 500 && !env.isProduction) corpo.causa = err.code ? `${err.code}: ${err.message}` : err.message;
     res.status(status).json(corpo);

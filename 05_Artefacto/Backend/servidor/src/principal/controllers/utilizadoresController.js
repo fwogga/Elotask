@@ -99,7 +99,7 @@ export async function criarUtilizador(req, res) {
       nome,
       email,
       password,
-      tipo_utilizador = "colaborador",
+      tipo_utilizador = "estudante",
       telefone,
       cargo
     } = req.body;
@@ -118,7 +118,8 @@ export async function criarUtilizador(req, res) {
     const tiposPermitidos = [
       "admin",
       "gestor",
-      "colaborador"
+      "colaborador",
+      "estudante"
     ];
 
     if (!tiposPermitidos.includes(tipo_utilizador)) {
@@ -251,7 +252,8 @@ export async function atualizarUtilizador(req, res) {
     const tiposPermitidos = [
       "admin",
       "gestor",
-      "colaborador"
+      "colaborador",
+      "estudante"
     ];
     const estadosPermitidos = [
       "ativo",
