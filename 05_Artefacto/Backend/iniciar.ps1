@@ -125,10 +125,13 @@ function EsperarBasesDeDados {
 }
 
 # --- 5. Versão das bases de dados -------------------------------------------------
-# A tabela "convites" só existe a partir do 04_alteracoes.sql
+# O 05_demonstracao.sql grava a versão na tabela versao_bd; bases de dados mais antigas não a têm
+$VersaoBd = 5
 function BasesDeDadosAtuais {
-  $r = Correr @('compose', 'exec', '-T', 'db1', 'sh', '-c', 'mysql -uroot -p$MYSQL_ROOT_PASSWORD elotask -e DESCRIBE\ convites')
-  return $r.codigo -eq 0
+  $r = Correr @('compose', 'exec', '-T', 'db1', 'sh', '-c', 'mysql -N -uroot -p$MYSQL_ROOT_PASSWORD elotask -e SELECT\ MAX\(versao\)\ FROM\ versao_bd')
+  if ($r.codigo -ne 0) { return $false }
+  $v = $r.texto -split "`n" | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -Last 1
+  return ($null -ne $v -and [int]$v -ge $VersaoBd)
 }
 
 Arrancar
@@ -143,7 +146,7 @@ if (BasesDeDadosAtuais) {
   Correr @('compose', 'down', '-v', '--remove-orphans') | Out-Null
   Arrancar
   EsperarBasesDeDados
-  if (-not (BasesDeDadosAtuais)) { Parar "Mesmo depois de repor, a tabela convites não existe. Veja: docker compose logs db1" }
+  if (-not (BasesDeDadosAtuais)) { Parar "Mesmo depois de repor, a base de dados continua numa versão antiga. Veja: docker compose logs db1" }
   Ok "Repostas e atualizadas."
 }
 
@@ -166,8 +169,8 @@ Ok "API a responder."
 Write-Host ""
 Write-Host "EloTask pronto em http://localhost:8080" -ForegroundColor Green
 Write-Host "Contas de demonstração (palavra-passe elotask123):"
-Write-Host "   ana.silva@elotask.pt   (estudante)"
-Write-Host "   joao.costa@elotask.pt  (estudante)"
-Write-Host "   admin@elotask.pt       (administrador)"
+Write-Host "   miguel.almeida@elotask.pt   (gestor do Grupo 09)"
+Write-Host "   deuwer.rabelais@elotask.pt  (Grupo 09; também cassia.baptista e marlinda.congo)"
+Write-Host "   admin@elotask.pt            (administrador: arquitetura e métricas)"
 Start-Process 'http://localhost:8080'
 Read-Host "Carregue em Enter para fechar"

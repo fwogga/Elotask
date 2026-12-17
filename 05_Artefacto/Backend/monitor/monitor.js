@@ -2,6 +2,7 @@
 // Só lê; não liga nem desliga nada. Só responde a um token JWT de administrador.
 const http = require('node:http');
 const dns = require('node:dns').promises;
+const net = require('node:net');
 const jwt = require('jsonwebtoken');
 const mysql = require('mysql2/promise');
 
@@ -55,6 +56,19 @@ async function baseDados(host) {
   }
 }
 
+// O Redis responde a PING com +PONG (protocolo de texto, sem precisar de biblioteca)
+function redis(host) {
+  const inicio = Date.now();
+  return new Promise((resolver) => {
+    const s = net.connect({ host, port: 6379 });
+    const fim = (r) => { s.destroy(); resolver({ ms: Date.now() - inicio, ...r }); };
+    s.setTimeout(LIMITE_MS, () => fim({ ok: false, erro: 'Sem resposta' }));
+    s.on('error', () => fim({ ok: false, erro: 'Não responde' }));
+    s.on('connect', () => s.write('PING\r\n'));
+    s.on('data', (d) => fim(String(d).startsWith('+PONG') ? { ok: true } : { ok: false, erro: 'Resposta inesperada' }));
+  });
+}
+
 async function servidor(host) {
   const [saude, bd] = await Promise.all([
     pedidoHttp(`http://${host}:3000/api/health`),
@@ -68,8 +82,8 @@ async function ip(host) {
 }
 
 async function estado() {
-  const nomes = ['frontend1', 'frontend2', 'servidor1', 'servidor2', 'ia1', 'ia2', 'db1', 'db2'];
-  const [lbFrontend, lbBackend, frontend1, frontend2, servidor1, servidor2, ia1, ia2, db1, db2, ...ips] = await Promise.all([
+  const nomes = ['frontend1', 'frontend2', 'servidor1', 'servidor2', 'ia1', 'ia2', 'db1', 'db2', 'redis'];
+  const [lbFrontend, lbBackend, frontend1, frontend2, servidor1, servidor2, ia1, ia2, db1, db2, cache, ...ips] = await Promise.all([
     pedidoHttp('http://balanceador-frontend/'),
     pedidoHttp('http://balanceador-backend:8081/api/health'),
     pedidoHttp('http://frontend1/'),
@@ -80,6 +94,7 @@ async function estado() {
     pedidoHttp('http://ia2:8000/health'),
     baseDados('db1'),
     baseDados('db2'),
+    redis('redis'),
     ...nomes.map(ip),
   ]);
   const limpar = ({ corpo, ...resto }) => resto;
@@ -92,6 +107,7 @@ async function estado() {
       servidor1: limpar(servidor1), servidor2: limpar(servidor2),
       ia1: limpar(ia1), ia2: limpar(ia2),
       db1, db2,
+      redis: cache,
     },
     // Para o dashboard traduzir o cabeçalho X-Servidor (um IP) no nome do contentor
     ips: Object.fromEntries(nomes.map((n, i) => [n, ips[i]])),

@@ -17,7 +17,7 @@ import autenticacaoRoutes from "./src/principal/routes/autenticacaoRoutes.js";
 import equipasRoutes from "./src/principal/routes/equipasRoutes.js";
 import membrosEquipaRoutes from "./src/principal/routes/membrosEquipaRoutes.js";
 
-// ALTERAÇÃO: importar as rotas para gerir convites recebidos e enviados.
+// Importar as rotas para gerir convites recebidos e enviados.
 import { convitesRecebidosRouter, convitesEquipaRouter } from "./src/principal/routes/convitesRoutes.js";
 import projetosRoutes from "./src/principal/routes/projetosRoutes.js";
 import membrosProjetoRoutes from "./src/principal/routes/membrosProjetoRoutes.js";
@@ -27,6 +27,9 @@ import checklistsRoutes from "./src/principal/routes/checklistsRoutes.js";
 import itensChecklistRoutes from "./src/principal/routes/itensChecklistRoutes.js";
 import calendarioRoutes from "./src/principal/routes/calendarioRoutes.js";
 import historicoRoutes from "./src/principal/routes/historicoRoutes.js";
+import { listarMinhasTarefas } from "./src/principal/controllers/tarefasController.js";
+import { autenticarToken } from "./src/principal/middlewares/autenticacaoMiddleware.js";
+
 
 const app = express();
 
@@ -46,7 +49,7 @@ app.use("/autenticacao", autenticacaoRoutes);
 app.use("/equipas", equipasRoutes);
 app.use("/equipas", membrosEquipaRoutes);
 
-// ALTERAÇÃO: rotas de convites enviados por equipa e recebidos pelo utilizador.
+// Rotas de convites enviados por equipa e recebidos pelo utilizador.
 app.use("/equipas", convitesEquipaRouter);
 app.use("/api/convites", convitesRecebidosRouter);
 app.use("/projetos", projetosRoutes);
@@ -57,6 +60,7 @@ app.use("/projetos", checklistsRoutes);
 app.use("/projetos", itensChecklistRoutes);
 app.use("/calendario", calendarioRoutes);
 app.use("/historico", historicoRoutes);
+app.get("/tarefas/minhas", autenticarToken, listarMinhasTarefas);
 
 // Tudo o resto (/api/...) e as respostas de erro ficam com a parte de comunicação
 app.use(comunicacao);

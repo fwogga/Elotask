@@ -24,17 +24,24 @@ async function listarMeus(idUtilizador, { estado } = {}) {
 // ---------------------------------------------------------------------------
 
 /**
- * Procura os lembretes pendentes cuja hora já passou e cria a notificação de cada um.
- * - Cria a notificação primeiro; só depois marca o lembrete como enviado.
- * - Se a criação falhar, o lembrete fica "falhado" e o ciclo continua com os restantes.
+ * Lembretes de prazos, em três fases:
+ * 1. cancela os lembretes pendentes de tarefas que já foram concluídas, canceladas ou eliminadas;
+ * 2. cria os lembretes que faltam (prazo amanhã, hoje ou ultrapassado);
+ * 3. envia os pendentes. Primeiro reserva o lembrete (pendente -> enviado) e só depois
+ *    cria a notificação: se as duas réplicas apanharem o mesmo lembrete, só uma o envia.
+ *    Se a notificação falhar, o lembrete fica "falhado" e o ciclo continua com os restantes.
  * Devolve quantos foram enviados e quantos falharam.
  */
 async function processarVencidos() {
+    await lembreteModel.cancelarDeTarefasFechadas();
+    await lembreteModel.gerarLembretesPrazos();
+
     const vencidos = await lembreteModel.listarPendentesVencidos(100);
     let enviados = 0;
     let falhados = 0;
 
     for (const l of vencidos) {
+        if (!(await lembreteModel.marcarEnviado(l.id_lembrete))) continue; // outra réplica já o enviou
         try {
             await notificacaoService.criar({
                 idUtilizador: l.id_utilizador,
@@ -44,11 +51,48 @@ async function processarVencidos() {
                 entidadeTipo: 'tarefa',
                 entidadeId: l.id_tarefa
             });
-            await lembreteModel.marcarEnviado(l.id_lembrete);
             enviados += 1;
         } catch (e) {
             console.error(`[lembretes] falha no lembrete ${l.id_lembrete}:`, e.message);
             await lembreteModel.marcarFalhado(l.id_lembrete).catch(() => {});
+            falhados += 1;
+        }
+    }
+    return { enviados, falhados };
+}
+
+/**
+ * Lembretes de reuniões: avisa cada participante X minutos antes do início.
+ * Primeiro reserva o lembrete na base de dados (UPDATE ... WHERE lembrete_enviado IS NULL)
+ * e só depois cria a notificação. Assim, mesmo que as duas réplicas corram este ciclo
+ * ao mesmo tempo, cada participante recebe o lembrete uma única vez.
+ */
+async function processarReunioes() {
+    const minutos = env.lembretes.reuniaoMin;
+    const aProximar = await lembreteModel.listarReunioesAProximar(minutos, 100);
+    let enviados = 0;
+    let falhados = 0;
+
+    for (const r of aProximar) {
+        if (!(await lembreteModel.reservarLembreteReuniao(r.id_reuniao, r.id_utilizador))) continue; // outra réplica já enviou
+
+        const hora = String(r.data_inicio).slice(11, 16);
+        const onde = r.tipo_reuniao === 'online'
+            ? (r.link_reuniao ? ` Ligação: ${r.link_reuniao}` : '')
+            : (r.localizacao ? ` Local: ${r.localizacao}` : '');
+        try {
+            await notificacaoService.criar({
+                idUtilizador: r.id_utilizador,
+                tipo: 'reuniao',
+                titulo: 'Reunião a começar',
+                mensagem: `A reunião "${r.titulo}" começa às ${hora}.${onde}`,
+                entidadeTipo: 'reuniao',
+                entidadeId: r.id_reuniao
+            });
+            enviados += 1;
+        } catch (e) {
+            console.error(`[lembretes] falha no lembrete da reunião ${r.id_reuniao}:`, e.message);
+            await lembreteModel.libertarLembreteReuniao(r.id_reuniao, r.id_utilizador).catch(() => {});
             falhados += 1;
         }
     }
@@ -73,6 +117,10 @@ function iniciar() {
         try {
             const { enviados, falhados } = await processarVencidos();
             if (enviados || falhados) console.log(`[lembretes] enviados: ${enviados}, falhados: ${falhados}`);
+            const reunioes = await processarReunioes();
+            if (reunioes.enviados || reunioes.falhados) {
+                console.log(`[lembretes] reuniões — enviados: ${reunioes.enviados}, falhados: ${reunioes.falhados}`);
+            }
         } catch (e) {
             console.error('[lembretes] erro no ciclo:', e.message);
         } finally {
@@ -87,4 +135,4 @@ function iniciar() {
     return () => clearInterval(temporizador);
 }
 
-module.exports = { ESTADOS, listarMeus, processarVencidos, iniciar };
+module.exports = { ESTADOS, listarMeus, processarVencidos, processarReunioes, iniciar };

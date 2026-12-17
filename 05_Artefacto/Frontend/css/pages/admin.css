@@ -1,4 +1,166 @@
 /* =========================================================================
+   PAINEL DE ADMINISTRAÇÃO (administracao.html)
+   ========================================================================= */
+
+:root {
+  /* Estados das tarefas: um só tom, do claro (início) ao escuro (fim) */
+  --tarefa-por-fazer: #c49cf2;
+  --tarefa-em-progresso: #9147e3;
+  --tarefa-concluida: #552289;
+}
+
+.cabecalho-pagina > div:first-child {
+  flex: 1;
+}
+
+.admin-subtitulo {
+  margin-top: var(--esp-1);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.resumo-numeros__nota {
+  display: block;
+  margin-top: var(--esp-1);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-regular);
+  color: var(--texto-secundario);
+}
+
+.admin-seccao {
+  margin-top: var(--esp-6);
+  padding: var(--esp-6);
+}
+
+.admin-seccao .tabela {
+  margin-top: var(--esp-4);
+}
+
+.admin-seccao__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.admin-seccao__titulo {
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-semibold);
+  color: var(--texto-titulo);
+}
+
+/* --- Legenda e barras ------------------------------------------------------ */
+
+.admin-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+}
+
+.admin-legenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.admin-amostra {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.admin-amostra--por-fazer { background: var(--tarefa-por-fazer); }
+.admin-amostra--em-progresso { background: var(--tarefa-em-progresso); }
+.admin-amostra--concluida { background: var(--tarefa-concluida); }
+
+.admin-barras {
+  display: grid;
+  gap: var(--esp-5);
+  margin-top: var(--esp-5);
+}
+
+.admin-barra__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-2);
+  font-size: var(--texto-sm);
+}
+
+.admin-barra__nome {
+  font-weight: var(--peso-semibold);
+  color: var(--texto-forte);
+}
+
+.admin-barra__resumo {
+  color: var(--texto-secundario);
+}
+
+.admin-barra__trilho {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--progresso-trilho);
+}
+
+.admin-barra__segmento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6px;
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-semibold);
+  color: var(--texto-inverso);
+  cursor: default;
+}
+
+.admin-barra__segmento.admin-amostra--por-fazer {
+  color: var(--texto-titulo);
+}
+
+.admin-barra__segmento:focus-visible {
+  outline: 2px solid var(--texto-titulo);
+  outline-offset: -2px;
+}
+
+.admin-barra__vazia {
+  align-self: center;
+  padding: 0 var(--esp-3);
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.admin-tabela-dados {
+  margin-top: var(--esp-5);
+  font-size: var(--texto-sm);
+}
+
+.admin-tabela-dados summary {
+  cursor: pointer;
+  color: var(--cor-primaria);
+  font-weight: var(--peso-medio);
+}
+
+.admin-dica {
+  position: absolute;
+  z-index: 50;
+  transform: translate(-50%, -100%);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 8px;
+  background: var(--texto-titulo);
+  color: var(--texto-inverso);
+  font-size: var(--texto-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* =========================================================================
    ARQUITETURA (estado.html)
    ========================================================================= */
 
@@ -157,4 +319,164 @@
   margin: 0;
   color: var(--texto-corpo);
   font-weight: var(--peso-medio);
+}
+/* Os números do resumo do painel ocupam as colunas que couberem */
+.resumo-numeros {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+/* =========================================================================
+   SEPARADORES (Painel / Arquitetura) E FICHA DE UTILIZADOR
+   ========================================================================= */
+
+.admin-abas {
+  display: inline-flex;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-1);
+  border-radius: var(--raio-pilula);
+  background: var(--fundo-suave);
+}
+
+.admin-abas a {
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--raio-pilula);
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+
+.admin-abas a[aria-current="page"] {
+  background: var(--fundo-superficie);
+  color: var(--cor-primaria);
+  box-shadow: var(--sombra-cartao);
+}
+
+.admin-abas a:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.admin-contagem {
+  font-weight: var(--peso-regular);
+  color: var(--texto-secundario);
+}
+
+.admin-pesquisa {
+  max-width: 280px;
+}
+
+/* Tabela de utilizadores à esquerda e ficha da pessoa escolhida à direita */
+.admin-pessoas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+.admin-pessoas > .admin-seccao {
+  margin-top: var(--esp-6);
+}
+
+.admin-linha {
+  cursor: pointer;
+}
+
+.admin-linha:hover,
+.admin-linha--escolhida {
+  background: var(--fundo-ativo);
+}
+
+.admin-linha:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: -2px;
+}
+
+.admin-ficha {
+  position: sticky;
+  top: var(--esp-6);
+  margin-top: var(--esp-6);
+  padding: var(--esp-6);
+}
+
+.admin-ficha__topo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.admin-ficha__nome {
+  font-size: var(--texto-lg);
+  color: var(--texto-titulo);
+}
+
+.admin-ficha__perfil {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.admin-ficha__dados {
+  display: grid;
+  gap: var(--esp-3);
+  margin: var(--esp-5) 0;
+}
+
+.admin-ficha__dados dt {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.admin-ficha__dados dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--texto-corpo);
+  font-weight: var(--peso-medio);
+}
+
+.admin-ficha__numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-5);
+  padding: 0;
+  list-style: none;
+}
+
+.admin-ficha__numeros li {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-3);
+  border-radius: var(--raio-controlo);
+  background: var(--fundo-suave);
+  text-align: center;
+}
+
+.admin-ficha__numeros span {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.admin-ficha__numeros b {
+  font-size: var(--texto-lg);
+  color: var(--texto-titulo);
+}
+
+.admin-ficha__alerta b {
+  color: var(--estado-erro);
+}
+
+.admin-ficha__botao {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-width: 1100px) {
+  .admin-pessoas {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-ficha {
+    position: static;
+  }
 }

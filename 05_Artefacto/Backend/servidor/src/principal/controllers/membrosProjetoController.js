@@ -1,29 +1,5 @@
 import pool from "../../comunicacao/config/database.js";
 
-// ALTERAÇÃO: função auxiliar para confirmar a existência do projeto
-// e garantir que apenas o seu criador pode gerir os membros.
-async function verificarCriadorProjeto(idProjeto, idUtilizador) {
-  const [projetos] = await pool.query(
-    `SELECT id_projeto, id_criador
-     FROM projetos
-     WHERE id_projeto = ?`,
-    [idProjeto]
-  );
-
-  if (projetos.length === 0) {
-    return {
-      existe: false,
-      eCriador: false
-    };
-  }
-
-  // ALTERAÇÃO: a autorização contextual é feita por autorizarRecurso nas rotas.
-  return {
-    existe: true,
-    eCriador: true
-  };
-}
-
 // POST /projetos/:id/membros
 export async function adicionarMembroProjeto(req, res) {
   try {
@@ -44,23 +20,6 @@ export async function adicionarMembroProjeto(req, res) {
       return res.status(400).json({
         sucesso: false,
         mensagem: "ID do utilizador inválido."
-      });
-    }
-
-    // ALTERAÇÃO: validar que o utilizador autenticado é o criador.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode gerir os seus membros."
       });
     }
 
@@ -95,7 +54,7 @@ export async function adicionarMembroProjeto(req, res) {
         });
       }
 
-      // ALTERAÇÃO: se já existir uma associação inativa, reativá-la
+      // Se já existir uma associação inativa, reativá-la
       // em vez de tentar criar uma associação duplicada.
       await pool.query(
         `UPDATE projeto_membros
@@ -231,23 +190,6 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: apenas o criador pode alterar funções dos membros.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode gerir os seus membros."
-      });
-    }
-
     const [associacoes] = await pool.query(
       `SELECT id_projeto, id_utilizador
        FROM projeto_membros
@@ -310,24 +252,7 @@ export async function removerMembroProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: apenas o criador pode remover membros.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode gerir os seus membros."
-      });
-    }
-
-    // ALTERAÇÃO: impedir que o criador se remova a si próprio.
+    // Impedir que o criador se remova a si próprio.
     if (Number(id_utilizador) === Number(req.utilizador.id)) {
       return res.status(400).json({
         sucesso: false,
@@ -386,23 +311,7 @@ export async function listarMembrosInativosProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: a lista de membros inativos é informação de gestão,
-    // por isso só o criador do projeto pode consultá-la.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode consultar os membros inativos."
-      });
-    }
+    // A lista de membros inativos é informação de gestão,
 
     const [projetos] = await pool.query(
       `SELECT id_projeto, nome
@@ -466,23 +375,6 @@ export async function reativarMembroProjeto(req, res) {
       return res.status(400).json({
         sucesso: false,
         mensagem: "ID do utilizador inválido."
-      });
-    }
-
-    // ALTERAÇÃO: só o criador pode reativar membros.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode gerir os seus membros."
       });
     }
 

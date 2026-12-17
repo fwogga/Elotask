@@ -482,6 +482,15 @@ export async function getProjeto(id) {
   return projeto ? copia(projetoMock(comProgresso(projeto))) : naoEncontrado("Projeto");
 }
 
+// Quem pode ser responsável por tarefas do projeto: o criador e os membros ativos
+export async function getMembrosProjeto(id) {
+  if (await usarPrincipal()) {
+    const [{ projeto }, { membros }] = await Promise.all([principal(`/projetos/${id}`), principal(`/projetos/${id}/membros`)]);
+    return [...new Set([projeto.id_criador, ...membros.map((m) => m.id_utilizador)])];
+  }
+  return db.projetos.find((p) => p.id === Number(id))?.membros ?? [];
+}
+
 // --- Tarefas ---------------------------------------------------------------
 
 // Na base de dados: pendente / em_curso / concluida; no quadro: por_fazer / em_progresso / concluida
@@ -899,11 +908,13 @@ export async function apagarNotificacao(id) {
 
 // --- Assistente IA --------------------------------------------------------
 
-// Uma conversa por pessoa: usa a mais recente ou cria uma nova
-export async function getConversaIa() {
+// Uma conversa por projeto (ou uma geral, sem projeto): o servidor só dá à IA os dados
+// do projeto da conversa, por isso mudar de projeto é mudar de conversa
+export async function getConversaIa(projetoId = null) {
   if (await usarApi()) {
     const conversas = await pedido("/ia/conversas");
-    const conversa = conversas[0] ?? (await pedido("/ia/conversas", { metodo: "POST", corpo: {} }));
+    const conversa = conversas.find((c) => (c.id_projeto ?? null) === (projetoId ? Number(projetoId) : null))
+      ?? (await pedido("/ia/conversas", { metodo: "POST", corpo: projetoId ? { id_projeto: Number(projetoId) } : {} }));
     const { mensagens } = await pedido(`/ia/conversas/${conversa.id_conversa_ia}/mensagens?limite=100`);
     return {
       id: conversa.id_conversa_ia,
@@ -1361,7 +1372,7 @@ export async function sugerirHorarios({ participantes, duracaoMin, de, ate }) {
     corpo: {
       participantes: participantes.filter((x) => x !== eu),
       duracao_min: duracaoMin,
-      janela_inicio: `${de} 08:00:00`,
+      janela_inicio: de.length > 10 ? de : `${de} 08:00:00`,
       janela_fim: `${ate} 20:00:00`,
       passo_min: 30,
       max_alternativas: 3,

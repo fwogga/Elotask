@@ -26,7 +26,7 @@ export async function autenticarToken(req, res, next) {
   }
 }
 
-// ALTERAÇÃO: verifica apenas o perfil global. Não consulta recursos nem URLs.
+// Verifica apenas o perfil global. Não consulta recursos nem URLs.
 export function autorizarPerfil(...perfisPermitidos) {
   return (req, res, next) => {
     if (!req.utilizador) {
@@ -47,7 +47,7 @@ export function autorizarPerfil(...perfisPermitidos) {
   };
 }
 
-// ALTERAÇÃO: verifica permissões sobre uma equipa ou projeto específico.
+// Verifica permissões sobre uma equipa ou projeto específico.
 // Consulta: administrador, criador ou membro ativo.
 // Gestão: administrador, criador ou gestor explicitamente designado responsável.
 export function autorizarRecurso(tipoRecurso, acao = "consultar") {
@@ -69,7 +69,7 @@ export function autorizarRecurso(tipoRecurso, acao = "consultar") {
   };
 }
 
-// ALTERAÇÃO: função partilhada para verificar permissões sem duplicar regras.
+// Função partilhada para verificar permissões sem duplicar regras.
 async function verificarPermissaoRecurso({ tipoRecurso, acao, idRecurso, utilizador, res, next }) {
   try {
     if (utilizador.perfil === "admin") {
@@ -122,7 +122,7 @@ async function verificarPermissaoRecurso({ tipoRecurso, acao, idRecurso, utiliza
   }
 }
 
-// ALTERAÇÃO: protege operações identificadas pelo ID de um convite,
+// Protege operações identificadas pelo ID de um convite,
 // verificando a permissão de gestão sobre a equipa a que pertence.
 export function autorizarConvite(acao = "gerir") {
   return async (req, res, next) => {
@@ -156,7 +156,7 @@ export function autorizarConvite(acao = "gerir") {
   };
 }
 
-// ALTERAÇÃO: ao criar projeto associado a uma equipa, aplica as mesmas
+// Ao criar projeto associado a uma equipa, aplica as mesmas
 // regras de gestão dessa equipa antes de chegar ao controller.
 export function autorizarEquipaAssociada() {
   return async (req, res, next) => {

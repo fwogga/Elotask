@@ -34,6 +34,24 @@ if ! docker info >/dev/null 2>&1; then
 fi
 ok "Docker ligado."
 
+# Nos Mac com chip Apple o MySQL 5.7 (só existe para Intel/AMD) precisa de emulação
+if [[ "$(uname)" == "Darwin" && "$(sysctl -n hw.optional.arm64 2>/dev/null)" == "1" ]]; then
+  aviso "Mac com chip Apple: a confirmar que o Docker consegue correr o MySQL 5.7 (Intel/AMD)..."
+  if ! docker run --rm --platform linux/amd64 --entrypoint /bin/true mysql:5.7 >/dev/null 2>&1; then
+    aviso "O Docker não consegue correr imagens Intel/AMD (exec format error)."
+    if /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then
+      aviso "No Docker Desktop: Settings > General > ligar 'Use Rosetta for x86_64/amd64 emulation on Apple Silicon',"
+    else
+      aviso "O Rosetta não está instalado neste Mac. No Docker Desktop: Settings > General >"
+      aviso "DESLIGAR 'Use Rosetta for x86_64/amd64 emulation on Apple Silicon',"
+    fi
+    aviso "Apply & restart. Depois, nesta pasta:"
+    aviso "   docker compose down -v"
+    parar "e volte a correr:   bash iniciar.sh"
+  fi
+  ok "Emulação Intel/AMD a funcionar."
+fi
+
 # --- 2. .env -----------------------------------------------------------------
 titulo "2/6  Ficheiro .env"
 env_novo=0
@@ -102,9 +120,12 @@ esperar_bases_de_dados() {
 }
 
 # --- 5. Versão das bases de dados -------------------------------------------------
-# A tabela "convites" só existe a partir do 04_alteracoes.sql
+# O 05_demonstracao.sql grava a versão na tabela versao_bd; bases de dados mais antigas não a têm
+VERSAO_BD=5
 bases_de_dados_atuais() {
-  docker compose exec -T db1 sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" elotask -e "DESCRIBE convites"' >/dev/null 2>&1
+  local v
+  v=$(docker compose exec -T db1 sh -c 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" elotask -e "SELECT MAX(versao) FROM versao_bd"' 2>/dev/null | tail -1 | tr -dc '0-9')
+  [[ -n "$v" && "$v" -ge "$VERSAO_BD" ]]
 }
 
 arrancar
@@ -119,7 +140,7 @@ else
   docker compose down -v --remove-orphans >/dev/null 2>&1
   arrancar
   esperar_bases_de_dados
-  bases_de_dados_atuais || parar "Mesmo depois de repor, a tabela convites não existe. Veja: docker compose logs db1"
+  bases_de_dados_atuais || parar "Mesmo depois de repor, a base de dados continua numa versão antiga. Veja: docker compose logs db1"
   ok "Repostas e atualizadas."
 fi
 
@@ -137,9 +158,9 @@ ok "API a responder."
 docker compose ps
 printf '\n\033[32mEloTask pronto em http://localhost:8080\033[0m\n'
 echo "Contas de demonstração (palavra-passe elotask123):"
-echo "   ana.silva@elotask.pt   (estudante)"
-echo "   joao.costa@elotask.pt  (estudante)"
-echo "   admin@elotask.pt       (administrador)"
+echo "   miguel.almeida@elotask.pt   (gestor do Grupo 09)"
+echo "   deuwer.rabelais@elotask.pt  (Grupo 09; também cassia.baptista e marlinda.congo)"
+echo "   admin@elotask.pt            (administrador: arquitetura e métricas)"
 if command -v open >/dev/null 2>&1; then open http://localhost:8080
 elif command -v xdg-open >/dev/null 2>&1; then xdg-open http://localhost:8080 >/dev/null 2>&1
 fi

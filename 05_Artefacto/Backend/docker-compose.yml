@@ -3,17 +3,19 @@
 #   browser -> balanceador-frontend (8080) -> frontend1, frontend2
 #           -> balanceador-backend  (8081) -> servidor1, servidor2  (cada um com o seu serviço de IA: ia1, ia2)
 #                                   (3306, interno) -> db1 (principal), db2 (reserva); db1 e db2 copiam-se um ao outro
+#   redis: liga o Socket.IO das duas réplicas (mensagens e notificações em tempo real chegam a todos)
 #   monitor: lê o estado de cada peça para o dashboard de administração (/monitor/ no balanceador do backend)
 #
 # Arrancar: docker compose up -d --build      Abrir: http://localhost:8080
 # Os segredos vêm do ficheiro .env desta pasta (ver .env.example).
-# Na primeira vez o db1 carrega base_dados/01, 02 e 03; o contentor "replicacao" copia-o para o db2 e liga a replicação.
+# Na primeira vez o db1 carrega base_dados/01 a 05; o contentor "replicacao" copia-o para o db2 e liga a replicação.
 
 x-servidor: &servidor
   build: ./servidor
   restart: always
   depends_on:
     - balanceador-backend
+    - redis
   volumes:
     - ./servidor/uploads:/app/uploads
 
@@ -37,6 +39,9 @@ x-servidor-env: &servidor-env
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASS: ${SMTP_PASS:-}
   SMTP_FROM: ${SMTP_FROM:-EloTask}
+  # Socket.IO entre as duas réplicas: um evento emitido no servidor1 chega a quem está ligado ao servidor2
+  REDIS_URL: redis://redis:6379
+  LEMBRETES_ATIVOS: "true"
   TZ: Europe/Lisbon
 
 x-db: &db
@@ -72,6 +77,7 @@ services:
       - ./base_dados/02_palavras_passe.sql:/docker-entrypoint-initdb.d/02_palavras_passe.sql:ro
       - ./base_dados/03_dados_apresentacao.sql:/docker-entrypoint-initdb.d/03_dados_apresentacao.sql:ro
       - ./base_dados/04_alteracoes.sql:/docker-entrypoint-initdb.d/04_alteracoes.sql:ro
+      - ./base_dados/05_demonstracao.sql:/docker-entrypoint-initdb.d/05_demonstracao.sql:ro
     ports:
       - "3307:3306"
 
@@ -101,6 +107,10 @@ services:
       db2:
         condition: service_healthy
 
+  redis:
+    image: redis:7-alpine
+    restart: always
+
   ia1:
     build: ./ia_service
     restart: always
@@ -118,15 +128,14 @@ services:
     environment:
       <<: *servidor-env
       IA_SERVICE_URL: http://ia1:8000
-      LEMBRETES_ATIVOS: "true"
 
-  # Os lembretes só correm no servidor1, para não serem enviados a dobrar
+  # Os lembretes correm nos dois servidores: cada lembrete é reservado na base de dados antes de ser
+  # enviado, por isso não sai a dobrar, e continua a sair se um dos servidores cair
   servidor2:
     <<: *servidor
     environment:
       <<: *servidor-env
       IA_SERVICE_URL: http://ia2:8000
-      LEMBRETES_ATIVOS: "false"
 
   frontend1:
     image: nginx:1.29-alpine

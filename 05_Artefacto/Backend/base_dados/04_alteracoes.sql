@@ -81,6 +81,24 @@ CREATE TABLE IF NOT EXISTS `recuperacoes_palavra_passe` (
 -- os documentos passam a ser carregados pela página Documentos
 DELETE FROM `documentos` WHERE `caminho_ficheiro` IN ('uploads/documentos/plano_projeto.txt', 'uploads/documentos/notas_prototipo.txt');
 
+-- --- Calendário e reuniões por projeto (Marlinda) ------------------------------
+-- Eventos e reuniões podem pertencer a um projeto (NULL = pessoal)
+ALTER TABLE `eventos_calendario`
+  ADD COLUMN `id_projeto` INT UNSIGNED NULL DEFAULT NULL AFTER `id_criador`,
+  ADD CONSTRAINT `fk_eventos_calendario_projeto` FOREIGN KEY (`id_projeto`) REFERENCES `projetos` (`id_projeto`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE `reunioes`
+  ADD COLUMN `id_projeto` INT UNSIGNED NULL DEFAULT NULL AFTER `id_criador`,
+  ADD CONSTRAINT `fk_reunioes_projeto` FOREIGN KEY (`id_projeto`) REFERENCES `projetos` (`id_projeto`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Quando cada participante recebeu o lembrete da reunião (evita envios a dobrar entre os dois servidores)
+ALTER TABLE `reuniao_participantes`
+  ADD COLUMN `lembrete_enviado` DATETIME NULL DEFAULT NULL;
+
+-- No máximo um lembrete de cada tipo por tarefa e utilizador
+ALTER TABLE `lembretes_prazos`
+  ADD UNIQUE KEY `uk_lembrete_tarefa_utilizador_tipo` (`id_tarefa`, `id_utilizador`, `tipo_lembrete`);
+
 -- --- Remoção dos turnos ----------------------------------------------------
 DROP TABLE IF EXISTS `pedidos_troca_turno`;
 DROP TABLE IF EXISTS `controlo_concorrencia_turnos`;

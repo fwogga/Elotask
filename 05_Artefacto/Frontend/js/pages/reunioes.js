@@ -12,6 +12,7 @@ import {
   getResumos,
   gerarResumo,
   validarDecisao,
+  getMembrosProjeto,
 } from "../api/client.js";
 import { esc, intervalo, dataCurta, hora, chaveDia, avatar, porId, aviso, confirmar, carregando, diaRelativo } from "../comum.js";
 
@@ -23,7 +24,7 @@ const escolhidos = document.querySelector("[data-escolhidos]");
 const adicionar = document.querySelector("[data-adicionar]");
 
 const dados = { reunioes: [], projetos: new Map(), pessoas: new Map(), eu: null };
-const estado = { separador: "proximas", participantes: [], editarId: null };
+const estado = { separador: "proximas", participantes: [], editarId: null, membros: null };
 const ATUALIZAR_MS = 30000;
 
 // --- Lista de reuniões ----------------------------------------------------
@@ -121,7 +122,9 @@ function renderParticipantes() {
       </span>`;
   }).join("");
 
-  const disponiveis = [...dados.pessoas.values()].filter((p) => !estado.participantes.includes(p.id));
+  // Numa reunião de um projeto só entram membros desse projeto (o servidor recusa os outros)
+  const disponiveis = [...dados.pessoas.values()]
+    .filter((p) => !estado.participantes.includes(p.id) && (!estado.membros || estado.membros.has(p.id)));
   adicionar.innerHTML = `<option value="">${disponiveis.length ? "Adicionar participantes" : "Todos adicionados"}</option>`
     + disponiveis.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join("");
   adicionar.disabled = !disponiveis.length;
@@ -192,7 +195,7 @@ function abrirFormulario(projetoId = "", reuniao = null) {
     form.local.value = reuniao.local;
     form.descricao.value = reuniao.descricao;
   }
-  renderParticipantes();
+  mudarProjeto();
   atualizarDuracao();
   dialogo.showModal();
   form.titulo.focus();
@@ -232,10 +235,23 @@ async function agendar(e) {
   }
 }
 
+async function mudarProjeto() {
+  const id = Number(form.projetoId.value);
+  estado.membros = null;
+  renderParticipantes();
+  if (!id) return;
+  const membros = new Set(await getMembrosProjeto(id).catch(() => []));
+  if (id !== Number(form.projetoId.value)) return;
+  estado.membros = membros;
+  estado.participantes = estado.participantes.filter((p) => p === dados.eu.id || membros.has(p));
+  renderParticipantes();
+}
+
 function ligarFormulario() {
   document.querySelector("[data-agendar]").addEventListener("click", () => abrirFormulario());
   form.querySelector("[data-cancelar]").addEventListener("click", () => dialogo.close());
   form.addEventListener("submit", agendar);
+  form.projetoId.addEventListener("change", mudarProjeto);
 
   adicionar.addEventListener("change", () => {
     if (!adicionar.value) return;
@@ -256,7 +272,8 @@ function ligarFormulario() {
   form.addEventListener("input", (e) => {
     const campo = e.target.closest(".campo");
     if (!campo) return;
-    campo.querySelector(".campo__erro").textContent = "";
+    const erro = campo.querySelector(".campo__erro");
+    if (erro) erro.textContent = "";
     e.target.removeAttribute("aria-invalid");
   });
   form.inicio.addEventListener("change", atualizarDuracao);
@@ -289,11 +306,20 @@ async function sugerir() {
     return;
   }
   caixa.innerHTML = carregando("A procurar horários livres…");
-  const de = new Date();
-  const ate = new Date();
+  // Procura a partir do dia escolhido (ou de hoje) e nunca no passado: hoje começa na próxima meia hora
+  const agora = new Date();
+  const escolhido = form.data.value ? new Date(`${form.data.value}T08:00`) : agora;
+  const de = escolhido > agora ? escolhido : new Date(Math.ceil(agora.getTime() / 1800000) * 1800000);
+  const ate = new Date(de);
   ate.setDate(ate.getDate() + 9);
+  const p = (n) => String(n).padStart(2, "0");
   try {
-    const r = await sugerirHorarios({ participantes: estado.participantes, duracaoMin, de: chaveDia(de), ate: chaveDia(ate) });
+    const r = await sugerirHorarios({
+      participantes: estado.participantes,
+      duracaoMin,
+      de: `${chaveDia(de)} ${p(de.getHours())}:${p(de.getMinutes())}:00`,
+      ate: chaveDia(ate),
+    });
     caixa.innerHTML = r.alternativas?.length
       ? `<p class="sugerir-horario__titulo">Horários em que todos estão livres:</p>
          <div class="sugerir-horario__opcoes">${r.alternativas.map((h) => `

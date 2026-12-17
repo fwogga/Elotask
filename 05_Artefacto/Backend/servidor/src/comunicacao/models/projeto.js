@@ -13,10 +13,14 @@ async function obterPorId(idProjeto, db) {
     return rows[0] || null;
 }
 
+// Pertence ao projeto quem o criou ou é membro ativo (quem saiu deixa de ter acesso)
 async function ehMembro(idProjeto, idUtilizador, db) {
     const [rows] = await exec(db).query(
-        'SELECT 1 FROM projeto_membros WHERE id_projeto = ? AND id_utilizador = ?',
-        [idProjeto, idUtilizador]
+        `SELECT 1 FROM projetos p
+          WHERE p.id_projeto = ?
+            AND (p.id_criador = ? OR EXISTS (SELECT 1 FROM projeto_membros pm
+                                              WHERE pm.id_projeto = p.id_projeto AND pm.id_utilizador = ? AND pm.estado = 'ativo'))`,
+        [idProjeto, idUtilizador, idUtilizador]
     );
     return rows.length > 0;
 }

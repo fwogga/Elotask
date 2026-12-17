@@ -18,10 +18,13 @@ import {
 
 const router = express.Router();
 
+// Todas as rotas exigem sessão e pertencer ao projeto (criador, membro ativo ou admin);
+// criar, editar, apagar e reativar exigem também gerir o projeto
+router.use("/:id_projeto/tarefas", autenticarToken, autorizarRecurso("projeto", "consultar"));
+
 // Criar tarefa
 router.post(
   "/:id_projeto/tarefas",
-  autenticarToken,
   autorizarRecurso("projeto", "gerir"),
   criarTarefa
 );
@@ -29,14 +32,12 @@ router.post(
 // Listar tarefas
 router.get(
   "/:id_projeto/tarefas",
-  autenticarToken,
   listarTarefasProjeto
 );
 
 // Atualizar tarefa
 router.put(
   "/:id_projeto/tarefas/:id_tarefa",
-  autenticarToken,
   autorizarRecurso("projeto", "gerir"),
   atualizarTarefa
 );
@@ -44,14 +45,12 @@ router.put(
 // Atualizar estado da tarefa
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/estado",
-  autenticarToken,
   atualizarEstadoTarefa
 );
 
 // Eliminar tarefa
 router.delete(
   "/:id_projeto/tarefas/:id_tarefa",
-  autenticarToken,
   autorizarRecurso("projeto", "gerir"),
   eliminarTarefa
 );
@@ -59,7 +58,6 @@ router.delete(
 // Listar tarefas inativas
 router.get(
   "/:id_projeto/tarefas/inativas",
-  autenticarToken,
   autorizarRecurso("projeto", "gerir"),
   listarTarefasInativas
 );
@@ -67,7 +65,6 @@ router.get(
 // Reativar tarefa
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/reativar",
-  autenticarToken,
   autorizarRecurso("projeto", "gerir"),
   reativarTarefa
 );
@@ -75,7 +72,6 @@ router.put(
 // Consultar tarefa em específico
 router.get(
   "/:id_projeto/tarefas/:id_tarefa",
-  autenticarToken,
   obterTarefaPorId
 );
 

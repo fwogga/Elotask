@@ -13,6 +13,7 @@ import {
   criarChecklist,
   criarItemChecklist,
   marcarItemChecklist,
+  getMembrosProjeto,
 } from "../api/client.js";
 import { esc, dataCurta, estaAtrasada, chaveDia, icone, avatar, porId, aviso, confirmar, pedirDados } from "../comum.js";
 
@@ -285,9 +286,20 @@ function abrirFormulario(tarefa = null) {
   caixaChecklists.hidden = true;
   caixaChecklists.innerHTML = "";
   if (tarefa) renderChecklists();
+  mostrarResponsaveis();
 
   dialogo.showModal();
   (estado.soLeitura ? form.estado : form.titulo).focus();
+}
+
+// Só os membros do projeto escolhido podem ser responsáveis (os já escolhidos ficam sempre visíveis)
+async function mostrarResponsaveis() {
+  const id = Number(form.projetoId.value);
+  const membros = id ? new Set(await getMembrosProjeto(id).catch(() => [])) : null;
+  if (id !== Number(form.projetoId.value)) return;
+  for (const caixa of form.querySelectorAll('[name="responsaveis"]')) {
+    caixa.closest(".escolha").hidden = Boolean(membros) && !membros.has(Number(caixa.value)) && !caixa.checked;
+  }
 }
 
 function lerFormulario() {
@@ -367,10 +379,12 @@ function ligarEventos() {
   });
 
   form.addEventListener("submit", guardar);
+  form.projetoId.addEventListener("change", mostrarResponsaveis);
   form.addEventListener("input", (e) => {
     const campo = e.target.closest(".campo");
     if (!campo) return;
-    campo.querySelector(".campo__erro").textContent = "";
+    const erro = campo.querySelector(".campo__erro");
+    if (erro) erro.textContent = "";
     campo.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
   });
   form.querySelector("[data-cancelar]").addEventListener("click", () => dialogo.close());

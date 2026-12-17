@@ -1,28 +1,36 @@
 import pool from "../../comunicacao/config/database.js";
 import { registrarAlteracao } from "./historicoController.js";
+import notificacaoService from "../../comunicacao/services/notificacaoservice.js";
 
-// ALTERAÇÃO: função auxiliar para confirmar se o utilizador autenticado
-// é o criador do projeto. A gestão deixa de depender dos antigos perfis.
-async function verificarCriadorProjeto(idProjeto, idUtilizador) {
-  const [projetos] = await pool.query(
-    `SELECT id_projeto, id_criador
-     FROM projetos
-     WHERE id_projeto = ?`,
+const NOMES_ESTADO_PROJETO = {
+  planeado: "planeado",
+  em_curso: "em curso",
+  concluido: "concluído",
+  suspenso: "suspenso",
+  cancelado: "cancelado"
+};
+
+// Avisa o gestor e os membros ativos de que o estado do projeto mudou (exceto quem o mudou).
+// "Melhor esforço": se falhar, o estado já mudou e só se regista o erro.
+async function notificarMudancaEstadoProjeto(idProjeto, novoEstado, quem) {
+  const [[projeto]] = await pool.query("SELECT nome, id_criador FROM projetos WHERE id_projeto = ?", [idProjeto]);
+  if (!projeto) return;
+  const [membros] = await pool.query(
+    "SELECT id_utilizador FROM projeto_membros WHERE id_projeto = ? AND estado = 'ativo'",
     [idProjeto]
   );
-
-  if (projetos.length === 0) {
-    return {
-      existe: false,
-      eCriador: false
-    };
+  const destinatarios = new Set([projeto.id_criador, ...membros.map((m) => m.id_utilizador)]);
+  destinatarios.delete(quem.id);
+  for (const idUtilizador of destinatarios) {
+    await notificacaoService.criar({
+      idUtilizador,
+      tipo: "projeto",
+      titulo: "Estado do projeto alterado",
+      mensagem: `${quem.nome} mudou o projeto "${projeto.nome}" para "${NOMES_ESTADO_PROJETO[novoEstado] ?? novoEstado}".`,
+      entidadeTipo: "projeto",
+      entidadeId: idProjeto
+    });
   }
-
-  // ALTERAÇÃO: a autorização contextual é feita por autorizarRecurso nas rotas.
-  return {
-    existe: true,
-    eCriador: true
-  };
 }
 
 // POST /projetos
@@ -71,7 +79,7 @@ export async function criarProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: validar a equipa escolhida, quando o projeto é associado
+    // Validar a equipa escolhida, quando o projeto é associado
     // a uma equipa. O utilizador tem de ser o criador dessa equipa.
     if (id_equipa !== undefined && id_equipa !== null && id_equipa !== "") {
       if (!Number.isInteger(Number(id_equipa)) || Number(id_equipa) <= 0) {
@@ -92,7 +100,7 @@ export async function criarProjeto(req, res) {
 
     const id_criador = req.utilizador.id;
 
-    // ALTERAÇÃO: criar o projeto e adicionar o criador como primeiro membro
+    // Criar o projeto e adicionar o criador como primeiro membro
     // dentro da mesma transação, para evitar um projeto sem o seu criador.
     const resultado = await pool.withTransaction(async (conn) => {
       const [insercao] = await conn.query(
@@ -145,7 +153,7 @@ export async function criarProjeto(req, res) {
 // GET /projetos
 export async function listarProjetos(req, res) {
   try {
-    // ALTERAÇÃO: devolver também a equipa associada e o estado de arquivo.
+    // Devolver também a equipa associada e o estado de arquivo.
     const [projetos] = await pool.query(
       `SELECT
          p.id_projeto,
@@ -205,7 +213,7 @@ export async function obterProjetoPorId(req, res) {
       });
     }
 
-    // ALTERAÇÃO: incluir id_equipa, nome_equipa e arquivado na consulta.
+    // Incluir id_equipa, nome_equipa e arquivado na consulta.
     const [projetos] = await pool.query(
       `SELECT
          p.id_projeto,
@@ -273,23 +281,6 @@ export async function atualizarProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: só o criador do projeto pode alterar os seus dados.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode alterá-lo."
-      });
-    }
-
     if (typeof nome !== "string" || nome.trim() === "") {
       return res.status(400).json({
         sucesso: false,
@@ -337,7 +328,7 @@ export async function atualizarProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: permitir atualizar a equipa associada ou retirar a associação.
+    // Permitir atualizar a equipa associada ou retirar a associação.
     if (id_equipa !== undefined && id_equipa !== null && id_equipa !== "") {
       if (!Number.isInteger(Number(id_equipa)) || Number(id_equipa) <= 0) {
         return res.status(400).json({
@@ -418,23 +409,6 @@ export async function atualizarEstadoProjeto(req, res) {
       });
     }
 
-    // ALTERAÇÃO: verificar que o pedido vem do criador.
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode alterar o seu estado."
-      });
-    }
-
     if (!estadosPermitidos.includes(estado)) {
       return res.status(400).json({
         sucesso: false,
@@ -454,6 +428,9 @@ export async function atualizarEstadoProjeto(req, res) {
       descricao: `Alterou o estado do projeto para "${estado}".`
     });
 
+    notificarMudancaEstadoProjeto(Number(id), estado, req.utilizador)
+      .catch((erro) => console.error("Erro ao notificar a mudança de estado do projeto:", erro.message));
+
     return res.status(200).json({
       sucesso: true,
       mensagem: "Estado do projeto atualizado com sucesso."
@@ -469,7 +446,7 @@ export async function atualizarEstadoProjeto(req, res) {
   }
 }
 
-// ALTERAÇÃO: novo endpoint para arquivar ou desarquivar um projeto.
+// Novo endpoint para arquivar ou desarquivar um projeto.
 // PUT /projetos/:id/arquivo
 export async function atualizarArquivoProjeto(req, res) {
   try {
@@ -487,22 +464,6 @@ export async function atualizarArquivoProjeto(req, res) {
       return res.status(400).json({
         sucesso: false,
         mensagem: "O campo arquivado deve ser true ou false."
-      });
-    }
-
-    const permissao = await verificarCriadorProjeto(id, req.utilizador.id);
-
-    if (!permissao.existe) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    if (!permissao.eCriador) {
-      return res.status(403).json({
-        sucesso: false,
-        mensagem: "Só o criador do projeto pode arquivá-lo ou desarquivá-lo."
       });
     }
 

@@ -16,10 +16,11 @@ const NOS = {
   frontend2: { nome: "Frontend 2", x: 290, y: 260, l: 160, papel: "Cópia do frontend 1." },
   ia1: { nome: "IA 1", x: 470, y: 260, l: 120, papel: "Serviço Python (FastAPI) usado pelo servidor 1: CSP de horários de reunião e assistente." },
   servidor1: { nome: "Servidor 1", x: 640, y: 260, l: 150, papel: "Node.js + Socket.IO: API, tempo real e lembretes." },
-  servidor2: { nome: "Servidor 2", x: 820, y: 260, l: 150, papel: "Cópia do servidor 1 (sem lembretes, para não os enviar a dobrar)." },
+  servidor2: { nome: "Servidor 2", x: 820, y: 260, l: 150, papel: "Cópia do servidor 1. Os dois enviam lembretes: cada lembrete é reservado na base de dados, por isso nunca sai a dobrar." },
   ia2: { nome: "IA 2", x: 990, y: 260, l: 120, papel: "Serviço de IA usado pelo servidor 2." },
   db1: { nome: "db1 · MySQL", x: 600, y: 440, l: 180, papel: "Base de dados principal (IDs ímpares). Copia as alterações do db2." },
-  db2: { nome: "db2 · MySQL", x: 860, y: 440, l: 180, papel: "Base de dados de reserva (IDs pares). Copia as alterações do db1 e passa a receber os pedidos se o db1 falhar." },
+  db2: { nome: "db2 · MySQL", x: 840, y: 440, l: 180, papel: "Base de dados de reserva (IDs pares). Copia as alterações do db1 e passa a receber os pedidos se o db1 falhar." },
+  redis: { nome: "Redis", x: 1000, y: 440, l: 110, papel: "Liga o Socket.IO dos dois servidores: uma mensagem ou notificação emitida num servidor chega a quem está ligado ao outro." },
 };
 const ALTURA = 64;
 
@@ -30,6 +31,7 @@ const LIGACOES = [
   ["servidor1", "ia1"], ["servidor2", "ia2"],
   ["servidor1", "db1"], ["servidor2", "db1"],
   ["servidor1", "db2", "reserva"], ["servidor2", "db2", "reserva"],
+  ["servidor1", "redis"], ["servidor2", "redis"],
 ];
 
 let dados = null;        // resposta do monitor: estado de cada peça e IPs

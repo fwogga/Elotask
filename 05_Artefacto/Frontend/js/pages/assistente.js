@@ -28,12 +28,6 @@ function mensagemDeErro(erro) {
   return `Não consegui responder: ${erro.message}`;
 }
 
-// O contexto escolhido vai junto com a pergunta, para a resposta se focar nesse projeto
-function comContexto(pergunta) {
-  const projeto = projetos.find((p) => String(p.id) === contexto.value);
-  return projeto ? `[Sobre o projeto «${projeto.nome}»] ${pergunta}` : pergunta;
-}
-
 async function perguntar(pergunta) {
   if (!pergunta || aPensar) return;
   aPensar = true;
@@ -43,7 +37,7 @@ async function perguntar(pergunta) {
   botoes.forEach((b) => (b.disabled = true));
   const pensar = adicionar("ia", "A pensar", "bolha--a-pensar");
   try {
-    const resposta = await perguntarIa(conversaId, comContexto(pergunta));
+    const resposta = await perguntarIa(conversaId, pergunta);
     pensar.remove();
     adicionar("ia", resposta);
   } catch (erro) {
@@ -56,19 +50,31 @@ async function perguntar(pergunta) {
   }
 }
 
-async function iniciar() {
+// Cada projeto tem a sua conversa: é assim que a IA recebe as tarefas desse projeto
+async function abrirConversa() {
   caixa.innerHTML = '<li class="carregando" role="status">A abrir a conversa…</li>';
-  const [conversa, lista] = await Promise.all([getConversaIa(), getProjetos().catch(() => [])]);
+  // Sem acesso aos dados do projeto (ex.: administrador que não é membro), fica a conversa geral
+  const conversa = await getConversaIa(contexto.value || null).catch((erro) => {
+    if (erro.status !== 404 || !contexto.value) throw erro;
+    contexto.value = "";
+    return getConversaIa(null);
+  });
   conversaId = conversa.id;
-  projetos = lista.filter((p) => !p.arquivado);
-  contexto.insertAdjacentHTML("beforeend", projetos.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join(""));
-  // ?projeto=3 (vindo de um projeto) já escolhe esse projeto como contexto
-  const pedido = new URLSearchParams(location.search).get("projeto");
-  if (pedido) contexto.value = pedido;
-
   caixa.innerHTML = "";
   if (conversa.mensagens.length) conversa.mensagens.forEach((m) => adicionar(m.autor, m.texto));
-  else caixa.innerHTML = '<li class="vazio">Pergunta sobre os teus projetos, tarefas, prazos ou reuniões.</li>';
+  else caixa.innerHTML = '<li class="vazio">Pergunta sobre as tarefas, prazos ou reuniões deste projeto.</li>';
+}
+
+async function iniciar() {
+  projetos = (await getProjetos().catch(() => [])).filter((p) => !p.arquivado);
+  contexto.insertAdjacentHTML("beforeend", projetos.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join(""));
+  // ?projeto=3 (vindo de um projeto) escolhe esse projeto; sem isso, o primeiro projeto
+  const pedido = new URLSearchParams(location.search).get("projeto");
+  contexto.value = pedido ?? String(projetos[0]?.id ?? "");
+  await abrirConversa();
+  contexto.addEventListener("change", () => abrirConversa().catch((erro) => {
+    caixa.innerHTML = `<li class="erro-carregar" role="alert">${esc(mensagemDeErro(erro))}</li>`;
+  }));
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
