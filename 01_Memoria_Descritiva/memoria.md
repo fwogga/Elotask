@@ -1,27 +1,27 @@
 # Memória Descritiva – EloTask
 
-## Enquadramento
+## Contexto
 
-O EloTask é uma plataforma web de colaboração e gestão de projetos que junta, num único ambiente, equipas, projetos, tarefas, mensagens, reuniões, calendário e turnos. Nasce de um problema identificado no trabalho em grupo: a informação de cada projeto anda espalhada por várias aplicações e perde-se pelo caminho. O projeto foi desenvolvido no âmbito de Projeto de Desenvolvimento de Software, integrando Engenharia de Software, Sistemas Distribuídos, Segurança Informática e Inteligência Artificial.
+O EloTask é uma plataforma web para estudantes organizarem trabalhos de grupo. Nasce de um problema que nós próprios vivemos: a informação de cada trabalho fica espalhada pelo WhatsApp, pelo Drive e pelo calendário de cada um, os prazos esquecem-se e as decisões das reuniões perdem-se. O projeto integra Projeto de Desenvolvimento de Software, Engenharia de Software, Sistemas Distribuídos, Segurança Informática e Inteligência Artificial.
 
-## Levantamento e conceção
+## Processo
 
-Na primeira fase analisámos ferramentas existentes (Teams, Slack, Trello e Jira), realizámos um questionário no Google Forms e uma entrevista moderada com o protótipo em Figma. O trabalho foi organizado no ClickUp e no GitHub, com a base de dados modelada no MySQL Workbench e a arquitetura em draw.io.
+Na primeira fase analisámos ferramentas existentes, fizemos um questionário e uma entrevista com o protótipo em Figma. A proposta inicial servia estudantes, empresas e gestão de turnos; as entrevistas e o MVP mostraram que o âmbito era largo demais, e na terceira fase concentrámo-nos nos estudantes e retirámos os turnos. O trabalho foi organizado no ClickUp e no GitHub, com uma branch por membro.
 
-## Solução desenvolvida
+## Solução
 
-O frontend é feito em HTML, CSS e JavaScript, sem framework. O backend é um servidor Node.js/Express que expõe uma API REST e usa Socket.IO para mensagens e chamadas em tempo real. Os dados ficam em MySQL. Um serviço independente em Python (FastAPI) concentra a Inteligência Artificial.
+O frontend é feito em HTML, CSS e JavaScript; o backend em Node.js com API REST e Socket.IO; os dados em MySQL. O estudante gere equipas e projetos, tarefas num quadro com responsáveis e prazos, um calendário com aulas, exames e entregas, reuniões, mensagens e documentos.
 
-A componente de IA resolve Problemas de Satisfação de Restrições (CSP). Na geração de escalas, cada vaga de um turno é uma variável, os colaboradores disponíveis formam o domínio e as restrições são a disponibilidade semanal, as ausências aprovadas e a ausência de sobreposições. A pesquisa usa backtracking, forward checking e as heurísticas MRV e LCV. O mesmo motor sugere horários de reunião compatíveis com os participantes.
+Tudo corre em Docker, com duas réplicas de cada camada. Dois balanceadores nginx com HTTPS repartem os pedidos pelos frontends e pelos servidores. As duas bases de dados replicam-se nos dois sentidos com GTID, com IDs ímpares numa e pares na outra; as escritas vão para o db1 e o db2 assume se ele falhar. O Redis entrega os eventos em tempo real às duas réplicas, e os lembretes são reservados de forma atómica para nunca saírem duplicados. Um monitor mostra o estado de cada componente.
 
-## Arquitetura distribuída
+A Inteligência Artificial, em Python com FastAPI, sugere horários de reunião como um Problema de Satisfação de Restrições: as variáveis são as reuniões, os domínios as horas de início e as restrições a disponibilidade dos participantes. A pesquisa usa AC-3, backtracking, MRV e forward checking. Há ainda um assistente por projeto e resumos de reuniões.
 
-Na segunda fase o sistema passou a ter duas réplicas de cada camada: uma no computador e outra em contentores Docker. Um balanceador nginx reparte os pedidos entre os dois frontends e outro entre os dois backends. As duas bases de dados copiam-se nos dois sentidos com GTID, usando IDs ímpares numa e pares na outra para evitar conflitos. Nos testes, ao desligar um backend com 120 pedidos em curso, nenhum falhou e o servidor voltou a responder em 3,1 segundos. Os balanceadores continuam a ser pontos únicos de falha.
+A segurança assenta em JWT, bcrypt, autorização verificada em cada rota, registo de auditoria, HTTPS e tabelas cifradas em repouso.
 
-## Segurança
+## Resultados
 
-A autenticação usa tokens JWT e as palavras-passe são guardadas com bcrypt. As permissões são verificadas no servidor: o gestor é quem cria o projeto ou a equipa, e o administrador acede apenas às métricas do sistema. As consultas são parametrizadas e os segredos ficam em variáveis de ambiente. O HTTPS/TLS está previsto para a fase seguinte.
+Em dois ensaios, com 120 pedidos em curso, desligámos à força o servidor que estava a responder: nenhum pedido falhou e o servidor voltou a responder em 4 e 4,5 segundos. Uma mensagem enviada a um servidor chegou, através do Redis, a um cliente ligado ao outro, e com as duas réplicas a enviar lembretes cada um saiu uma única vez. A revisão final percorreu todas as páginas com cinco contas e corrigiu falhas reais, como membros removidos que ainda viam o chat.
 
-## Balanço e próximos passos
+## Reflexão
 
-As entrevistas e o MVP mostraram que o âmbito inicial era demasiado largo. Até à terceira entrega o EloTask vai focar-se nos estudantes, rever o ecrã de turnos para esse público, concluir os documentos, a edição de perfil e os convites de equipa, e partilhar o tempo real entre réplicas com Redis.
+Cortar o âmbito deu-nos tempo para fazer bem a parte distribuída. Ficam limitações: os balanceadores e o Redis são instâncias únicas, cada servidor usa só o seu serviço de IA, os binlogs e os anexos não estão cifrados e o assistente funciona por regras, embora preparado para um modelo de linguagem.

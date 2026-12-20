@@ -9,7 +9,6 @@ EloTask
 ## Semestre
 5º Semestre
 
-
 ## Curso(s) envolvido(s)
 Licenciatura em Engenharia Informática (LEIF01)
 
@@ -30,10 +29,10 @@ Rui Pascoal
 - Deuwer Rabelais (20241521)
 
 ## Palavras-chave
-Colaboração, gestão de projetos, gestão de tarefas, gestão de turnos, CSP, Inteligência Artificial, Sistemas Distribuídos, Segurança Informática, Node.js, MySQL
+Colaboração, trabalho em grupo, gestão de projetos, gestão de tarefas, estudantes, CSP, Inteligência Artificial, Sistemas Distribuídos, tolerância a falhas, Segurança Informática
 
 ## Tecnologias utilizadas
-HTML, CSS, JavaScript, Node.js (Express, Socket.IO), Python (FastAPI), MySQL, API REST, JWT, bcrypt, Docker, nginx, GitHub, Figma, draw.io, MySQL Workbench, ClickUp, Google Forms
+HTML, CSS, JavaScript, Node.js (Express, Socket.IO), Python (FastAPI), MySQL 5.7 com replicação GTID, Redis, nginx, Docker, API REST, JWT, bcrypt, HTTPS/TLS, GitHub, Figma, draw.io, MySQL Workbench, ClickUp, Google Forms
 
 ## Resumo curto
-O EloTask é uma plataforma web de colaboração e gestão de projetos que integra, num único ambiente, equipas, projetos, tarefas, mensagens, reuniões, calendário e gestão de turnos. Responde à dispersão de informação causada pela utilização de várias aplicações no trabalho em equipa e vai focar-se nos estudantes. O frontend é feito em HTML, CSS e JavaScript, o backend em Node.js com API REST e Socket.IO, e os dados ficam em MySQL. O sistema é distribuído: cada camada tem uma réplica no computador e outra em Docker, com balanceadores nginx e replicação da base de dados nos dois sentidos. Um serviço de Inteligência Artificial em Python resolve Problemas de Satisfação de Restrições (CSP) para gerar escalas de turnos e sugerir horários de reunião. A segurança assenta em JWT, palavras-passe com bcrypt e permissões verificadas no servidor.
+O EloTask é uma plataforma web para estudantes organizarem trabalhos de grupo. Junta, num único ambiente, equipas, projetos, tarefas num quadro com responsáveis e prazos, calendário com aulas e exames, reuniões, mensagens em tempo real, documentos e notificações. Responde à dispersão da informação por várias aplicações. O sistema é distribuído em Docker, com duas réplicas de cada camada: frontends, servidores Node.js, serviços de Inteligência Artificial em Python e bases de dados MySQL replicadas nos dois sentidos, atrás de balanceadores nginx com HTTPS. O Redis partilha os eventos em tempo real entre réplicas. A Inteligência Artificial resolve um Problema de Satisfação de Restrições para sugerir horários de reunião em que todos estão livres e inclui um assistente por projeto e resumos de reuniões. A segurança assenta em JWT, bcrypt, autorização por recurso, registo de auditoria e tabelas cifradas em repouso.

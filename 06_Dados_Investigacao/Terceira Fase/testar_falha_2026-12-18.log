@@ -1,0 +1,55 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261218074645
+Username: PUTER\grown
+RunAs User: PUTER\grown
+Configuration Name: 
+Machine: PUTER (Microsoft Windows NT 10.0.26300.0)
+Host Application: powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\grown\Documents\GitHub\Elotask\05_Artefacto\Backend\scripts_teste\testar_falha.ps1
+Process ID: 36128
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+===== ANTES =====
+SERVICE                STATUS
+balanceador-backend    Up 4 minutes
+balanceador-frontend   Up 5 minutes
+db1                    Up 5 minutes (healthy)
+db2                    Up 5 minutes (healthy)
+frontend1              Up 5 minutes
+frontend2              Up 5 minutes
+ia1                    Up 5 minutes
+ia2                    Up 5 minutes
+monitor                Up 5 minutes
+redis                  Up 5 minutes
+servidor1              Up 4 minutes
+servidor2              Up 4 minutes
+Pedido respondido por: servidor1
+
+===== FALHA: docker compose kill servidor1 (com pedidos a correr) =====
+Pedidos: 120  ok: 120  falhados: 0
+  16 respondidos por servidor1
+  104 respondidos por servidor2
+
+===== RECUPERACAO: docker compose start servidor1 =====
+
+
+
+
+servidor1 a responder outra vez em 4.5 s
+
+===== DEPOIS =====
+monitor                Up 5 minutes
+redis                  Up 5 minutes
+servidor1              Up 3 seconds
+servidor2              Up 4 minutes
+**********************
+Windows PowerShell transcript end
+End time: 20261218074708
+**********************
