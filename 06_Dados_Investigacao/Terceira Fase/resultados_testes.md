@@ -47,7 +47,13 @@ Os pedidos respondidos pelo servidor que caiu são os que chegaram antes da falh
 **Onde:** ambiente local, com um servidor de nomes de teste que demora 5 s a responder pelos componentes "parados".
 **Resultado:** o estado de todos os componentes chegou em cerca de 1,1 s; os componentes ativos apareceram a verde e os parados como "Parado". Antes da correção, um nome que demorava a falhar atrasava as outras verificações e o painel ficava todo vermelho.
 
-## 7. Revisão automática da aplicação
+## 7. Paragem do db1
+
+**Onde:** Docker, computador de demonstração, no ensaio da demonstração.
+**Como:** `docker compose stop db1`; criar uma tarefa na aplicação; `docker compose start db1`; esperar cerca de 20 s e correr `scripts_teste/verificar.bat`.
+**Resultado:** com o db1 parado, a aplicação continuou a funcionar e a tarefa ficou gravada no db2 (o balanceador passa as ligações MySQL para a reserva). Depois de religar o db1, a replicação GTID pô-lo em dia e o `verificar.bat` mostrou a replicação a correr e o mesmo número de tarefas nas duas bases.
+
+## 8. Revisão automática da aplicação
 
 **Onde:** ambiente local, base de dados reposta antes de cada execução.
 

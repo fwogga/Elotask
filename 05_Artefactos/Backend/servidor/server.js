@@ -1,4 +1,4 @@
-// Servidor único do EloTask: API principal (projetos, tarefas, turnos...) e
+// Servidor único do EloTask: API principal (equipas, projetos, tarefas...) e
 // comunicação (mensagens, reuniões, chamadas, IA) na mesma porta e na mesma base de dados.
 import "dotenv/config";
 import http from "node:http";
@@ -83,7 +83,7 @@ servidor.on("error", (erro) => {
 
 servidor.listen(env.port, () => {
   console.log(`Servidor do EloTask na porta ${env.port} (API + Socket.IO)`);
-  // Transforma lembretes vencidos em notificações (desligado na cópia do Docker)
+  // Transforma lembretes vencidos em notificações; corre nas duas réplicas sem duplicar envios
   lembretes.iniciar();
 });
 
