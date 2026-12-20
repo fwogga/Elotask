@@ -241,7 +241,7 @@ Existem, contudo, limitações identificadas:
 
 ## Como executar
 
-É preciso o **Docker Desktop** aberto. Todos os scripts estão em `05_Artefacto/Backend`.
+É preciso o **Docker Desktop** aberto. Todos os scripts estão em `05_Artefactos/Backend`.
 
 **Windows:** fazer duplo clique em `iniciar.bat` (ou correr `.\iniciar.bat` no PowerShell dentro dessa pasta).
 **Mac ou Linux:** no Terminal, dentro dessa pasta, correr `bash iniciar.sh`.
@@ -257,7 +257,7 @@ O script de arranque:
 
 Contas de demonstração (palavra-passe `elotask123`): `miguel.almeida@elotask.pt` (gestor do Grupo 09), `deuwer.rabelais@elotask.pt`, `cassia.baptista@elotask.pt`, `marlinda.congo@elotask.pt` e `admin@elotask.pt` (administrador: arquitetura e métricas).
 
-Scripts de teste, em `05_Artefacto/Backend/scripts_teste` (Windows):
+Scripts de teste, em `05_Artefactos/Backend/scripts_teste` (Windows):
 
 | Script | O que faz |
 |---|---|
@@ -267,7 +267,7 @@ Scripts de teste, em `05_Artefacto/Backend/scripts_teste` (Windows):
 
 Os registos de cada execução ficam em `scripts_teste/logs` (fora do GitHub). Os restantes scripts correm sozinhos dentro do Docker: `base_dados/replicacao.sh` liga a replicação entre as duas bases de dados e `certificados/gerar.sh` gera o certificado HTTPS.
 
-Comandos úteis, dentro de `05_Artefacto/Backend`:
+Comandos úteis, dentro de `05_Artefactos/Backend`:
 
 ```text
 docker compose ps                               estado de cada contentor
