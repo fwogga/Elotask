@@ -1,0 +1,49 @@
+/* --- Lista simples (partilhada) ------------------------------------------ */
+
+.lista-simples {
+  margin-top: var(--esp-6);
+}
+
+.lista-simples > li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-4) var(--esp-5);
+}
+
+.lista-simples > li + li {
+  border-top: 1px solid var(--divisoria);
+}
+
+.lista-simples__corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.lista-simples__titulo {
+  font-weight: var(--peso-semibold);
+}
+
+.lista-simples__texto,
+.lista-simples__meta {
+  margin-top: 2px;
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+/* --- Histórico: linha com o dia entre as alterações ---------------------- */
+
+.lista-simples > .historico__dia {
+  padding: var(--esp-2) var(--esp-5);
+  background: var(--fundo-pagina);
+  font-size: 12px;
+  font-weight: var(--peso-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-secundario);
+}
+
+/* A primeira acompanha os cantos redondos do cartão */
+.lista-simples > .historico__dia:first-child {
+  border-radius: var(--raio-cartao) var(--raio-cartao) 0 0;
+}

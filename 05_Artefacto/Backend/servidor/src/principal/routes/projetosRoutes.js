@@ -5,54 +5,32 @@ import {
   listarProjetos,
   obterProjetoPorId,
   atualizarProjeto,
-  atualizarEstadoProjeto
+  atualizarEstadoProjeto,
+  atualizarArquivoProjeto
 } from "../controllers/projetosController.js";
 
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarPerfil,
+  autorizarRecurso,
+  autorizarEquipaAssociada
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
+const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
-// Criar um projeto
-router.post(
-  "/",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  criarProjeto
-);
+// Todos os perfis autenticados podem criar projetos; o criador fica responsável.
+router.post("/", ...autenticar, autorizarEquipaAssociada(), criarProjeto);
 
-// Listar todos os projetos
-router.get(
-  "/",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor", "colaborador"),
-  listarProjetos
-);
+router.get("/", ...autenticar, listarProjetos);
 
-// Consultar um projeto específico
-router.get(
-  "/:id",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor", "colaborador"),
-  obterProjetoPorId
-);
+router.get("/:id", ...autenticar, autorizarRecurso("projeto", "consultar"), obterProjetoPorId);
 
-// Atualizar um projeto
-router.put(
-  "/:id",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  atualizarProjeto
-);
+router.put("/:id", ...autenticar, autorizarRecurso("projeto", "gerir"), atualizarProjeto);
 
-// Atualizar estado do projeto
-router.put(
-  "/:id/estado",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  atualizarEstadoProjeto
-);
+router.put("/:id/estado", ...autenticar, autorizarRecurso("projeto", "gerir"), atualizarEstadoProjeto);
+
+router.put("/:id/arquivo", ...autenticar, autorizarRecurso("projeto", "gerir"), atualizarArquivoProjeto);
 
 export default router;

@@ -1,0 +1,180 @@
+/* Ecrã Assistente IA (assistente.html): conversa à esquerda, outras ferramentas de IA à direita */
+
+.assistente-grelha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--esp-5);
+  align-items: start;
+  margin-top: var(--esp-5);
+}
+
+/* --- Cartão da conversa: contexto | mensagens | sugestões | caixa de escrita */
+
+/* Ocupa a altura do ecrã; só as mensagens fazem scroll */
+.assistente {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 180px);
+  min-height: 420px;
+}
+
+.assistente__contexto {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-5);
+  border-bottom: 1px solid var(--divisoria);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.assistente__mensagens {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin: 0;
+  padding: var(--esp-5);
+  list-style: none;
+  overflow-y: auto;
+}
+
+/* Bolhas: as do assistente à esquerda (cinza), as tuas à direita (roxo) */
+.bolha {
+  align-self: flex-start;
+  max-width: 70%;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 16px;
+  background: var(--fundo-suave);
+  font-size: var(--texto-sm);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.bolha--eu {
+  align-self: flex-end;
+  background: var(--cor-primaria);
+  color: var(--texto-inverso);
+}
+
+.bolha--erro {
+  background: var(--estado-erro-fundo);
+  color: var(--estado-erro);
+}
+
+/* "A pensar" com reticências animadas: "" → "." → ".." → "..." */
+.bolha--a-pensar {
+  color: var(--texto-secundario);
+}
+
+.bolha--a-pensar::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: reticencias 1.2s steps(4, end) infinite;
+}
+
+@keyframes reticencias {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+/* Perguntas prontas a carregar */
+.assistente__sugestoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  padding: 0 var(--esp-5) var(--esp-3);
+}
+
+.sugestao {
+  padding: var(--esp-2) var(--esp-4);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-pilula);
+  background: var(--fundo-superficie);
+  color: var(--cor-primaria);
+  font: inherit;
+  font-size: var(--texto-xs);
+  cursor: pointer;
+}
+
+.sugestao:hover {
+  background: var(--fundo-icone);
+}
+
+.sugestao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.assistente__form {
+  display: flex;
+  gap: var(--esp-3);
+  padding: var(--esp-4) var(--esp-5);
+  border-top: 1px solid var(--divisoria);
+}
+
+.assistente__form input {
+  flex: 1;
+  height: 48px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-controlo);
+  background: var(--fundo-pesquisa);
+  font: inherit;
+  font-size: var(--texto-sm);
+}
+
+.assistente__form input:focus {
+  outline: none;
+  border-color: var(--cor-primaria);
+}
+
+/* --- Coluna da direita: outras ferramentas de IA ------------------------- */
+
+.ia-ferramentas {
+  padding: var(--esp-5);
+}
+
+.ia-ferramentas__titulo {
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semibold);
+}
+
+.ia-ferramentas ul {
+  margin: var(--esp-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-ferramentas li + li {
+  border-top: 1px solid var(--divisoria);
+}
+
+/* Cada ferramenta é um link: título em cima, explicação pequena em baixo */
+.ia-ferramentas a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--esp-3) 0;
+}
+
+.ia-ferramentas a:hover strong {
+  color: var(--cor-primaria);
+}
+
+.ia-ferramentas span {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+/* --- Ecrãs mais estreitos: as ferramentas passam para baixo da conversa -- */
+
+@media (max-width: 1100px) {
+  .assistente-grelha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

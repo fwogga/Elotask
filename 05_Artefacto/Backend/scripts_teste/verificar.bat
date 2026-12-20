@@ -1,5 +1,8 @@
 @echo off
-rem Mostra quantos registos tem a BD do Docker e o estado da replicacao (PC -> Docker).
+rem Mostra os registos e o estado da replicacao das duas bases de dados.
 cd /d "%~dp0.."
-docker compose exec -T db sh < "%~dp0verificar.sh"
+echo ===== db1 =====
+docker compose exec -T db1 sh < "%~dp0verificar.sh"
+echo ===== db2 =====
+docker compose exec -T db2 sh < "%~dp0verificar.sh"
 pause

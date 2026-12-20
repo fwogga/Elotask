@@ -11,7 +11,7 @@ import {
 } from "../controllers/itensChecklistController.js";
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
@@ -20,7 +20,7 @@ const router = express.Router();
 router.post(
   "/:id_projeto/tarefas/:id_tarefa/checklists/:id_checklist/itens",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   criarItemChecklist
 );
 
@@ -35,7 +35,7 @@ router.get(
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/checklists/:id_checklist/itens/:id_item",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   atualizarItemChecklist
 );
 
@@ -50,7 +50,7 @@ router.put(
 router.delete(
   "/:id_projeto/tarefas/:id_tarefa/checklists/:id_checklist/itens/:id_item",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   eliminarItemChecklist
 );
 
@@ -58,7 +58,7 @@ router.delete(
 router.get(
   "/:id_projeto/tarefas/:id_tarefa/checklists/:id_checklist/itens/inativos",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   listarItensInativos
 );
 
@@ -66,7 +66,7 @@ router.get(
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/checklists/:id_checklist/itens/:id_item/reativar",
   autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   reativarItemChecklist
 );
 

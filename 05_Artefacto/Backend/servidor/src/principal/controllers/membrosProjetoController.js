@@ -4,9 +4,8 @@ import pool from "../../comunicacao/config/database.js";
 export async function adicionarMembroProjeto(req, res) {
   try {
     const { id } = req.params;
-    const { id_utilizador, funcao } = req.body;
+    const { id_utilizador, funcao, responsavel = false } = req.body;
 
-    // Validar o ID do projeto
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         sucesso: false,
@@ -14,7 +13,6 @@ export async function adicionarMembroProjeto(req, res) {
       });
     }
 
-    // Validar o ID do utilizador
     if (
       !Number.isInteger(Number(id_utilizador)) ||
       Number(id_utilizador) <= 0
@@ -25,24 +23,11 @@ export async function adicionarMembroProjeto(req, res) {
       });
     }
 
-    // Verificar se o projeto existe
-    const [projetos] = await pool.query(
-      "SELECT id_projeto FROM projetos WHERE id_projeto = ?",
-      [id]
-    );
-
-    if (projetos.length === 0) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    // Verificar se o utilizador existe e está ativo
     const [utilizadores] = await pool.query(
       `SELECT id_utilizador
        FROM utilizadores
-       WHERE id_utilizador = ? AND estado = 'ativo'`,
+       WHERE id_utilizador = ?
+         AND estado = 'ativo'`,
       [id_utilizador]
     );
 
@@ -53,29 +38,45 @@ export async function adicionarMembroProjeto(req, res) {
       });
     }
 
-    // Verificar se já existe uma associação
     const [associacoes] = await pool.query(
       `SELECT estado
        FROM projeto_membros
-       WHERE id_projeto = ? AND id_utilizador = ?`,
+       WHERE id_projeto = ?
+         AND id_utilizador = ?`,
       [id, id_utilizador]
     );
 
     if (associacoes.length > 0) {
-      return res.status(409).json({
-        sucesso: false,
-        mensagem: associacoes[0].estado === "ativo"
-          ? "Este utilizador já pertence ao projeto."
-          : "Este utilizador tem uma associação inativa. Deve ser reativada."
+      if (associacoes[0].estado === "ativo") {
+        return res.status(409).json({
+          sucesso: false,
+          mensagem: "Este utilizador já pertence ao projeto."
+        });
+      }
+
+      // Se já existir uma associação inativa, reativá-la
+      // em vez de tentar criar uma associação duplicada.
+      await pool.query(
+        `UPDATE projeto_membros
+         SET estado = 'ativo',
+             funcao = ?,
+             responsavel = ?
+         WHERE id_projeto = ?
+           AND id_utilizador = ?`,
+        [funcao || null, responsavel ? 1 : 0, id, id_utilizador]
+      );
+
+      return res.status(200).json({
+        sucesso: true,
+        mensagem: "A associação do membro foi reativada com sucesso."
       });
     }
 
-    // Adicionar o membro ao projeto
     await pool.query(
       `INSERT INTO projeto_membros
-       (id_projeto, id_utilizador, funcao)
-       VALUES (?, ?, ?)`,
-      [id, id_utilizador, funcao || null]
+       (id_projeto, id_utilizador, funcao, estado, responsavel)
+       VALUES (?, ?, ?, 'ativo', ?)`,
+      [id, id_utilizador, funcao || null, responsavel ? 1 : 0]
     );
 
     return res.status(201).json({
@@ -98,7 +99,6 @@ export async function listarMembrosProjeto(req, res) {
   try {
     const { id } = req.params;
 
-    // Validar o ID do projeto
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         sucesso: false,
@@ -106,7 +106,6 @@ export async function listarMembrosProjeto(req, res) {
       });
     }
 
-    // Verificar se o projeto existe
     const [projetos] = await pool.query(
       `SELECT id_projeto, nome
        FROM projetos
@@ -121,15 +120,15 @@ export async function listarMembrosProjeto(req, res) {
       });
     }
 
-    // Consultar os membros ativos do projeto
     const [membros] = await pool.query(
       `SELECT
-        u.id_utilizador,
-        u.nome,
-        u.email,
-        u.tipo_utilizador,
-        pm.funcao,
-        pm.data_adicao
+         u.id_utilizador,
+         u.nome,
+         u.email,
+         u.tipo_utilizador,
+         pm.funcao,
+         pm.responsavel,
+         pm.data_adicao
        FROM projeto_membros pm
        INNER JOIN utilizadores u
          ON pm.id_utilizador = u.id_utilizador
@@ -161,9 +160,8 @@ export async function listarMembrosProjeto(req, res) {
 export async function atualizarFuncaoMembroProjeto(req, res) {
   try {
     const { id, id_utilizador } = req.params;
-    const { funcao } = req.body;
+    const { funcao, responsavel } = req.body;
 
-    // Validar o ID do projeto
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         sucesso: false,
@@ -171,7 +169,6 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
       });
     }
 
-    // Validar o ID do utilizador
     if (
       !Number.isInteger(Number(id_utilizador)) ||
       Number(id_utilizador) <= 0
@@ -182,7 +179,10 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
       });
     }
 
-    // Validar a função
+    if (responsavel !== undefined && typeof responsavel !== "boolean") {
+      return res.status(400).json({ sucesso: false, mensagem: "O campo responsavel deve ser booleano." });
+    }
+
     if (typeof funcao !== "string" || !funcao.trim()) {
       return res.status(400).json({
         sucesso: false,
@@ -190,7 +190,6 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
       });
     }
 
-    // Verificar se o membro pertence ao projeto e está ativo
     const [associacoes] = await pool.query(
       `SELECT id_projeto, id_utilizador
        FROM projeto_membros
@@ -207,13 +206,13 @@ export async function atualizarFuncaoMembroProjeto(req, res) {
       });
     }
 
-    // Atualizar a função do membro
     await pool.query(
       `UPDATE projeto_membros
-       SET funcao = ?
+       SET funcao = ?,
+           responsavel = COALESCE(?, responsavel)
        WHERE id_projeto = ?
          AND id_utilizador = ?`,
-      [funcao.trim(), id, id_utilizador]
+      [funcao.trim(), responsavel === undefined ? null : (responsavel ? 1 : 0), id, id_utilizador]
     );
 
     return res.status(200).json({
@@ -236,7 +235,6 @@ export async function removerMembroProjeto(req, res) {
   try {
     const { id, id_utilizador } = req.params;
 
-    // Validar o ID do projeto
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         sucesso: false,
@@ -244,7 +242,6 @@ export async function removerMembroProjeto(req, res) {
       });
     }
 
-    // Validar o ID do utilizador
     if (
       !Number.isInteger(Number(id_utilizador)) ||
       Number(id_utilizador) <= 0
@@ -255,7 +252,14 @@ export async function removerMembroProjeto(req, res) {
       });
     }
 
-    // Verificar se a associação existe e está ativa
+    // Impedir que o criador se remova a si próprio.
+    if (Number(id_utilizador) === Number(req.utilizador.id)) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: "O criador do projeto não pode remover-se a si próprio."
+      });
+    }
+
     const [associacoes] = await pool.query(
       `SELECT id_projeto, id_utilizador
        FROM projeto_membros
@@ -272,7 +276,6 @@ export async function removerMembroProjeto(req, res) {
       });
     }
 
-    // Desativar a associação
     await pool.query(
       `UPDATE projeto_membros
        SET estado = 'inativo'
@@ -301,7 +304,6 @@ export async function listarMembrosInativosProjeto(req, res) {
   try {
     const { id } = req.params;
 
-    // Validar o ID do projeto
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         sucesso: false,
@@ -309,7 +311,8 @@ export async function listarMembrosInativosProjeto(req, res) {
       });
     }
 
-    // Verificar se o projeto existe
+    // A lista de membros inativos é informação de gestão,
+
     const [projetos] = await pool.query(
       `SELECT id_projeto, nome
        FROM projetos
@@ -317,23 +320,16 @@ export async function listarMembrosInativosProjeto(req, res) {
       [id]
     );
 
-    if (projetos.length === 0) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    // Consultar os membros inativos
     const [membros] = await pool.query(
       `SELECT
-        u.id_utilizador,
-        u.nome,
-        u.email,
-        u.tipo_utilizador,
-        u.estado AS estado_utilizador,
-        pm.funcao,
-        pm.data_adicao
+         u.id_utilizador,
+         u.nome,
+         u.email,
+         u.tipo_utilizador,
+         u.estado AS estado_utilizador,
+         pm.funcao,
+         pm.responsavel,
+         pm.data_adicao
        FROM projeto_membros pm
        INNER JOIN utilizadores u
          ON pm.id_utilizador = u.id_utilizador
@@ -365,7 +361,6 @@ export async function reativarMembroProjeto(req, res) {
   try {
     const { id, id_utilizador } = req.params;
 
-    // Validar o ID do projeto
     if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
       return res.status(400).json({
         sucesso: false,
@@ -373,7 +368,6 @@ export async function reativarMembroProjeto(req, res) {
       });
     }
 
-    // Validar o ID do utilizador
     if (
       !Number.isInteger(Number(id_utilizador)) ||
       Number(id_utilizador) <= 0
@@ -384,22 +378,6 @@ export async function reativarMembroProjeto(req, res) {
       });
     }
 
-    // Verificar se o projeto existe
-    const [projetos] = await pool.query(
-      `SELECT id_projeto
-       FROM projetos
-       WHERE id_projeto = ?`,
-      [id]
-    );
-
-    if (projetos.length === 0) {
-      return res.status(404).json({
-        sucesso: false,
-        mensagem: "Projeto não encontrado."
-      });
-    }
-
-    // Verificar se o utilizador existe e está ativo
     const [utilizadores] = await pool.query(
       `SELECT id_utilizador
        FROM utilizadores
@@ -415,7 +393,6 @@ export async function reativarMembroProjeto(req, res) {
       });
     }
 
-    // Verificar se existe uma associação inativa
     const [associacoes] = await pool.query(
       `SELECT estado
        FROM projeto_membros
@@ -438,7 +415,6 @@ export async function reativarMembroProjeto(req, res) {
       });
     }
 
-    // Reativar a associação
     await pool.query(
       `UPDATE projeto_membros
        SET estado = 'ativo'

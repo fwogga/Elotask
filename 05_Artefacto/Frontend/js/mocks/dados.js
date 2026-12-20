@@ -137,13 +137,3 @@ export const notificacoes = [
   { id: 2, tipo: "reuniao", titulo: "Convite para reunião", mensagem: "Miguel convidou-o para a Revisão do design.", lida: false, criadaEm: dia(-1, "17:10") },
   { id: 3, tipo: "prazo", titulo: "Prazo próximo", mensagem: "A tarefa Testes de integração termina amanhã.", lida: true, criadaEm: dia(-2, "09:00") },
 ];
-
-// Turnos da semana (hora local); colaboradores = ids de utilizadores
-export const turnos = [
-  { id: 1, nome: "Manhã", data: data(0), inicio: "08:00", fim: "16:00", colaboradores: [1, 3] },
-  { id: 2, nome: "Tarde", data: data(0), inicio: "16:00", fim: "00:00", colaboradores: [2, 4] },
-  { id: 3, nome: "Manhã", data: data(1), inicio: "08:00", fim: "16:00", colaboradores: [2, 3] },
-  { id: 4, nome: "Tarde", data: data(1), inicio: "16:00", fim: "00:00", colaboradores: [1, 4] },
-  { id: 5, nome: "Manhã", data: data(2), inicio: "08:00", fim: "16:00", colaboradores: [1, 2] },
-  { id: 6, nome: "Tarde", data: data(2), inicio: "16:00", fim: "00:00", colaboradores: [3, 4] },
-];

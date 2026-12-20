@@ -7,13 +7,22 @@ import {
   atualizarUtilizador,
   eliminarUtilizador,
   obterMeuPerfil,
-  atualizarMeuPerfil
+  atualizarMeuPerfil,
+  alterarMinhaPalavraPasse,
+  atualizarFotoPerfil
 } from "../controllers/utilizadoresController.js";
 
 import {
   autenticarToken,
   autorizarPerfil
 } from "../middlewares/autenticacaoMiddleware.js";
+
+import uploadFotoPerfil from "../../comunicacao/middleware/uploadFotoPerfil.cjs";
+
+const {
+  receberFotoPerfil,
+  validarFotoPerfil
+} = uploadFotoPerfil;
 
 const router = Router();
 
@@ -30,6 +39,12 @@ router.get(
 router.patch(
   "/meu-perfil",
   atualizarMeuPerfil
+);
+
+// Alterar a palavra-passe do próprio utilizador
+router.patch(
+  "/meu-perfil/palavra-passe",
+  alterarMinhaPalavraPasse
 );
 
 // Consultar todos os utilizadores — apenas administrador
@@ -65,6 +80,14 @@ router.delete(
   "/:id",
   autorizarPerfil("admin"),
   eliminarUtilizador
+);
+
+// Atualizar a fotografia de perfil
+router.post(
+  "/meu-perfil/foto",
+  receberFotoPerfil,
+  validarFotoPerfil,
+  atualizarFotoPerfil
 );
 
 export default router;

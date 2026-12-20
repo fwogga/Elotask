@@ -1,115 +1,245 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Página inicial (antes do login). Estilos: css/pages/boas-vindas.css · Lógica: js/pages/boas-vindas.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EloTask · Conecta. Comunica. Colabora.</title>
-  <meta name="description" content="O EloTask reúne comunicação, tarefas, projetos, reuniões, documentos e turnos num único ambiente digital.">
+  <title>EloTask · Os trabalhos de grupo, finalmente organizados</title>
+  <meta name="description" content="O EloTask reúne tarefas, prazos, mensagens, reuniões e ficheiros do teu grupo num só sítio.">
   <link rel="icon" href="assets/img/logo-elotask.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Montserrat:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/pages/boas-vindas.css">
+
+  <!-- Diz ao CSS que há JavaScript (para esconder os blocos que aparecem ao rolar) -->
+  <script>document.documentElement.classList.add("js");</script>
+  <!-- Barra de topo, animações ao rolar e demonstração do Kanban -->
+  <script type="module" src="js/pages/boas-vindas.js"></script>
 </head>
 <body class="bv">
-  <header class="bv-topo">
-    <a class="bv-marca" href="index.html">
-      <img src="assets/img/logo-elotask.png" alt="" width="46" height="48">
-      <span>EloTask</span>
-    </a>
-    <nav class="bv-topo__acoes" aria-label="Principal">
-      <a class="bv-topo__link" href="#funcionalidades">Funcionalidades</a>
-      <a class="bv-topo__link" href="#para-quem">Para quem</a>
+
+  <!-- ===== Barra de topo (fica fixa ao rolar a página) ===== -->
+  <header class="bv-topo" data-topo>
+    <div class="bv-contentor bv-topo__linha">
+      <a class="bv-marca" href="index.html">
+        <img src="assets/img/logo-elotask.png" alt="" width="34" height="36">
+        <span>EloTask</span>
+      </a>
+
+      <nav class="bv-topo__nav" aria-label="Secções da página">
+        <a href="#como">Como funciona</a>
+        <a href="#funcionalidades">Funcionalidades</a>
+        <a href="#perguntas">Perguntas</a>
+      </nav>
+
       <div class="bv-topo__botoes">
         <a class="bv-botao bv-botao--secundario" href="pages/login.html">Iniciar sessão</a>
         <a class="bv-botao" href="pages/registro.html">Criar conta</a>
       </div>
-    </nav>
+    </div>
   </header>
 
   <main>
+    <!-- ===== Abertura: mensagem principal + pré-visualização da app ===== -->
     <section class="bv-hero">
-      <div class="bv-hero__texto">
-        <p class="bv-lema">Conecta. Comunica. Colabora.</p>
-        <h1 class="bv-hero__titulo">Aproxime as pessoas das suas <span>tarefas.</span></h1>
-        <p class="bv-hero__descricao">
-          O EloTask reúne comunicação, tarefas, projetos, reuniões, documentos e turnos num único ambiente digital,
-          para que a sua equipa trabalhe organizada e sempre ligada.
-        </p>
-        <div class="bv-hero__botoes">
-          <a class="bv-botao" href="pages/registro.html">Criar conta</a>
-          <a class="bv-botao bv-botao--secundario" href="pages/login.html">Já tenho conta</a>
+      <div class="bv-contentor bv-hero__grelha">
+        <div class="bv-hero__texto bv-revelar">
+          <p class="bv-selo">Feito para trabalhos de grupo</p>
+          <h1 class="bv-hero__titulo">Os trabalhos de grupo, <span>finalmente organizados.</span></h1>
+          <p class="bv-hero__descricao">
+            Tarefas, prazos, mensagens, reuniões e ficheiros do teu grupo num só sítio.
+            Chega de saltar entre o Discord, o WhatsApp e o ClickUp.
+          </p>
+          <div class="bv-hero__botoes">
+            <a class="bv-botao bv-botao--grande" href="pages/registro.html">Criar conta de estudante</a>
+            <a class="bv-botao bv-botao--grande bv-botao--secundario" href="#como">Ver como funciona</a>
+          </div>
+        </div>
+
+        <!-- Pré-visualização: um Kanban de exemplo. Clicar num cartão passa-o para a coluna seguinte. -->
+        <div class="bv-demo bv-revelar" aria-label="Exemplo de quadro de tarefas">
+          <div class="bv-demo__brilho" aria-hidden="true"></div>
+          <div class="bv-demo__janela">
+            <div class="bv-demo__topo">
+              <div>
+                <p class="bv-demo__grupo">Grupo 09 · Sistemas Distribuídos</p>
+                <p class="bv-demo__projeto">Relatório final</p>
+              </div>
+              <span class="bv-demo__prazo">Entrega em 3 dias</span>
+            </div>
+            <div class="bv-demo__progresso" aria-hidden="true"><span data-demo-barra></span></div>
+
+            <div class="bv-demo__colunas" data-demo>
+              <div class="bv-demo__coluna" data-coluna="0">
+                <p class="bv-demo__rotulo">Por fazer</p>
+                <button class="bv-demo__cartao" type="button">Conclusão</button>
+                <button class="bv-demo__cartao" type="button">Bibliografia</button>
+              </div>
+              <div class="bv-demo__coluna" data-coluna="1">
+                <p class="bv-demo__rotulo bv-demo__rotulo--roxo">Em progresso</p>
+                <button class="bv-demo__cartao" type="button">Modelo de faltas</button>
+              </div>
+              <div class="bv-demo__coluna bv-demo__coluna--feita" data-coluna="2">
+                <p class="bv-demo__rotulo bv-demo__rotulo--verde">Concluída</p>
+                <button class="bv-demo__cartao" type="button">Introdução</button>
+                <button class="bv-demo__cartao" type="button">Arquitetura</button>
+              </div>
+            </div>
+            <p class="bv-demo__dica">Experimenta: clica numa tarefa para a avançar.</p>
+          </div>
+
+          <div class="bv-demo__notificacao" aria-live="polite" data-demo-aviso>
+            <span class="bv-demo__avatar" aria-hidden="true">MA</span>
+            <span><b>Miguel concluiu uma tarefa</b><small>«Arquitetura» · agora mesmo</small></span>
+          </div>
         </div>
       </div>
-      <img class="bv-hero__ilustracao" src="assets/img/ilustracao-equipa.png"
-           alt="Três colegas a trabalhar em conjunto com portáteis" width="664" height="444">
     </section>
 
-    <section class="bv-funcionalidades" id="funcionalidades">
-      <div class="bv-cabecalho">
-        <p class="bv-sobretitulo">Funcionalidades</p>
-        <h2 class="bv-titulo">Tudo o que a sua equipa precisa, num só lugar</h2>
-        <p class="bv-subtitulo">Menos aplicações, menos informação dispersa e mais tempo para o que realmente importa.</p>
+    <!-- ===== Antes / depois: o problema que o EloTask resolve ===== -->
+    <section class="bv-faixa">
+      <div class="bv-contentor">
+        <div class="bv-cabecalho bv-revelar">
+          <h2 class="bv-titulo">Tudo num só sítio</h2>
+          <p class="bv-subtitulo">Nas entrevistas que fizemos, os estudantes usavam três ou mais aplicações para o mesmo trabalho e perdiam informação pelo caminho.</p>
+        </div>
+
+        <div class="bv-comparar bv-revelar">
+          <div class="bv-comparar__antes">
+            <p class="bv-comparar__rotulo">Antes</p>
+            <p class="bv-app"><b>Discord</b> · chamadas e partilha de ecrã</p>
+            <p class="bv-app bv-app--desvio"><b>WhatsApp</b> · ficheiros perdidos no chat</p>
+            <p class="bv-app"><b>ClickUp</b> · tarefas que ninguém atualiza</p>
+          </div>
+          <svg class="bv-comparar__seta" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <div class="bv-comparar__depois">
+            <p class="bv-comparar__rotulo">Com o EloTask</p>
+            <ul>
+              <li>Tarefas e Kanban</li>
+              <li>Chat do grupo</li>
+              <li>Reuniões</li>
+              <li>Documentos</li>
+              <li>Calendário</li>
+              <li>Assistente IA</li>
+            </ul>
+          </div>
+        </div>
       </div>
-
-      <ul class="bv-cartoes">
-        <li class="bv-cartao">
-          <span class="bv-cartao__icone"><img src="assets/icons/bv-tarefas.svg" alt="" width="24" height="24"></span>
-          <h3>Tarefas e projetos</h3>
-          <p>Crie, atribua e acompanhe tarefas e projetos, com responsáveis e prazos sempre claros.</p>
-        </li>
-        <li class="bv-cartao">
-          <span class="bv-cartao__icone"><img src="assets/icons/bv-mensagens.svg" alt="" width="24" height="24"></span>
-          <h3>Mensagens e reuniões</h3>
-          <p>Converse em equipa ou individualmente e organize reuniões sem sair da plataforma.</p>
-        </li>
-        <li class="bv-cartao">
-          <span class="bv-cartao__icone"><img src="assets/icons/bv-calendario.svg" alt="" width="24" height="24"></span>
-          <h3>Calendário e documentos</h3>
-          <p>Consulte prazos e eventos num só calendário e partilhe documentos com controlo de acesso.</p>
-        </li>
-        <li class="bv-cartao">
-          <span class="bv-cartao__icone"><img src="assets/icons/bv-turnos.svg" alt="" width="24" height="24"></span>
-          <h3>Gestão de turnos</h3>
-          <p>Registe disponibilidades, gere escalas e valide pedidos de troca com apoio de inteligência artificial.</p>
-        </li>
-      </ul>
     </section>
 
-    <section class="bv-publicos" id="para-quem">
-      <h2 class="bv-titulo">Pensado para quem trabalha em equipa</h2>
-      <ul class="bv-publicos__lista">
-        <li>Estudantes e grupos académicos</li>
-        <li>Equipas de desenvolvimento de software</li>
-        <li>Pequenas e médias empresas</li>
-        <li>Gestores e coordenadores de projetos</li>
-        <li>Equipas remotas ou híbridas</li>
-        <li>Associações e organizações</li>
-      </ul>
+    <!-- ===== Como funciona: 3 passos ===== -->
+    <section class="bv-seccao" id="como">
+      <div class="bv-contentor">
+        <div class="bv-cabecalho bv-revelar">
+          <h2 class="bv-titulo">Como funciona</h2>
+          <p class="bv-subtitulo">Em três passos o teu grupo está a trabalhar.</p>
+        </div>
+        <ol class="bv-passos">
+          <li class="bv-passo bv-revelar">
+            <span class="bv-passo__numero">1</span>
+            <h3>Cria o teu grupo</h3>
+            <p>Dá-lhe um nome, escolhe a cadeira e convida os colegas pelo email.</p>
+          </li>
+          <li class="bv-passo bv-revelar">
+            <span class="bv-passo__numero bv-passo__numero--rosa">2</span>
+            <h3>Divide as tarefas</h3>
+            <p>Cada tarefa tem um responsável e um prazo. Todos veem quem está a fazer o quê.</p>
+          </li>
+          <li class="bv-passo bv-revelar">
+            <span class="bv-passo__numero bv-passo__numero--verde">3</span>
+            <h3>Entrega a tempo</h3>
+            <p>Lembretes de prazos, reuniões marcadas e o progresso do projeto sempre à vista.</p>
+          </li>
+        </ol>
+      </div>
     </section>
 
+    <!-- ===== Funcionalidades ===== -->
+    <section class="bv-seccao bv-seccao--clara" id="funcionalidades">
+      <div class="bv-contentor">
+        <div class="bv-cabecalho bv-revelar">
+          <h2 class="bv-titulo">O que encontras no EloTask</h2>
+          <p class="bv-subtitulo">Menos aplicações, menos informação dispersa e mais tempo para o trabalho.</p>
+        </div>
+        <ul class="bv-cartoes">
+          <li class="bv-cartao bv-revelar">
+            <span class="bv-cartao__icone"><img src="assets/icons/bv-tarefas.svg" alt="" width="24" height="24"></span>
+            <h3>Tarefas e projetos</h3>
+            <p>Quadro Kanban, responsáveis, prioridades e prazos claros para cada trabalho.</p>
+          </li>
+          <li class="bv-cartao bv-revelar">
+            <span class="bv-cartao__icone"><img src="assets/icons/bv-mensagens.svg" alt="" width="24" height="24"></span>
+            <h3>Mensagens e reuniões</h3>
+            <p>Conversa com o grupo ou com um colega e marca reuniões sem sair da plataforma.</p>
+          </li>
+          <li class="bv-cartao bv-revelar">
+            <span class="bv-cartao__icone"><img src="assets/icons/bv-calendario.svg" alt="" width="24" height="24"></span>
+            <h3>Calendário e documentos</h3>
+            <p>Todas as datas de entrega num calendário e os ficheiros do grupo num só sítio.</p>
+          </li>
+          <li class="bv-cartao bv-revelar">
+            <span class="bv-cartao__icone"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8e36e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
+            <h3>Assistente IA</h3>
+            <p>Encontra um horário em que todo o grupo está livre e tira dúvidas sobre os projetos.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===== Perguntas frequentes (abrem e fecham sem JavaScript) ===== -->
+    <section class="bv-seccao" id="perguntas">
+      <div class="bv-contentor bv-contentor--estreito">
+        <div class="bv-cabecalho bv-revelar">
+          <h2 class="bv-titulo">Perguntas frequentes</h2>
+        </div>
+        <div class="bv-faq">
+          <details class="bv-faq__item" open>
+            <summary>Posso estar em vários grupos ao mesmo tempo?</summary>
+            <p>Sim. Trocas de grupo no menu lateral, sem terminar a sessão.</p>
+          </details>
+          <details class="bv-faq__item">
+            <summary>Os meus colegas precisam de conta?</summary>
+            <p>Sim. Recebem um convite e, depois de criarem a conta, entram logo no grupo.</p>
+          </details>
+          <details class="bv-faq__item">
+            <summary>Dá para fazer chamadas com o grupo?</summary>
+            <p>Sim. Podes ligar ao grupo ou a um colega a partir das Mensagens e das Reuniões.</p>
+          </details>
+          <details class="bv-faq__item">
+            <summary>O que faz o Assistente IA?</summary>
+            <p>Sugere horários de reunião em que todos estão livres e responde a perguntas sobre os teus projetos.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Chamada final ===== -->
     <section class="bv-adesao">
-      <div class="bv-adesao__caixa">
-        <div class="bv-adesao__texto">
-          <p class="bv-sobretitulo">Junte-se ao EloTask</p>
-          <h2>Pronto para ligar a sua equipa?</h2>
-          <p>Crie a sua conta para começar ou entre se já faz parte de uma equipa no EloTask.</p>
-        </div>
-        <div class="bv-adesao__acoes">
-          <a class="bv-botao bv-botao--branco" href="pages/registro.html">Criar conta</a>
-          <p>Já tem conta? <a href="pages/login.html">Iniciar sessão</a></p>
+      <div class="bv-contentor">
+        <div class="bv-adesao__caixa bv-revelar">
+          <div>
+            <h2>Pronto para organizar o próximo trabalho?</h2>
+            <p>Cria a conta em menos de um minuto e convida o teu grupo.</p>
+          </div>
+          <div class="bv-adesao__acoes">
+            <a class="bv-botao bv-botao--branco bv-botao--grande" href="pages/registro.html">Criar conta</a>
+            <p>Já tens conta? <a href="pages/login.html">Iniciar sessão</a></p>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="bv-rodape">
-    <p>EloTask · Conecta. Comunica. Colabora.</p>
-    <p>© 2026 EloTask</p>
+    <div class="bv-contentor bv-rodape__linha">
+      <span class="bv-rodape__marca">EloTask</span>
+      <span>Conecta. Comunica. Colabora. · © 2026</span>
+    </div>
   </footer>
 </body>
 </html>

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Arquitetura distribuída (SÓ ADMINISTRADORES, separador da administração). Lógica: js/pages/estado.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estado do sistema · EloTask</title>
+  <title>Arquitetura · EloTask</title>
   <link rel="icon" href="../assets/img/logo-elotask.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,6 +14,7 @@
   <link rel="stylesheet" href="../css/tokens.css">
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/pages/extras.css">
+  <link rel="stylesheet" href="../css/pages/admin.css">
 
   <script type="module" src="../js/comum.js"></script>
   <script type="module" src="../js/pages/estado.js"></script>
@@ -21,14 +23,41 @@
   <div class="app">
     <aside class="sidebar" data-sidebar data-ativo="estado"></aside>
 
-    <main class="conteudo">
+    <!-- Escondido até o estado.js confirmar que a pessoa é administradora -->
+    <main class="conteudo" data-so-admin hidden>
+      <!-- Separadores da área de administração (só administradores chegam aqui) -->
+      <nav class="admin-abas" aria-label="Área de administração">
+        <a href="administracao.html">Painel</a>
+        <a href="estado.html" aria-current="page">Arquitetura</a>
+      </nav>
+
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Estado do sistema</h1>
-        <button class="botao botao--compacto botao--secundario" type="button" data-verificar>Verificar outra vez</button>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Arquitetura distribuída</h1>
+          <p class="subtitulo-pagina">O estado de cada peça do sistema e o caminho que este browser está a usar.</p>
+          <p class="admin-subtitulo" data-atualizado aria-live="polite">A ligar ao monitor…</p>
+        </div>
+        <button class="botao botao--compacto botao--secundario" type="button" data-pausar aria-pressed="false">Pausar</button>
       </header>
 
       <dl class="resumo-numeros" data-resumo></dl>
-      <ul class="cartao lista-simples" data-lista aria-live="polite"></ul>
+
+      <div class="arq">
+        <section class="cartao arq__esquema" aria-label="Esquema da arquitetura">
+          <div data-esquema></div>
+          <div class="arq-legenda">
+            <span class="arq-legenda__ok">A funcionar</span>
+            <span class="arq-legenda__aviso">Com problemas</span>
+            <span class="arq-legenda__falha">Em baixo</span>
+          </div>
+          <p class="nota">Linha animada: o caminho que este browser está a usar. Clica numa peça para ver os detalhes.</p>
+        </section>
+
+        <aside class="cartao arq__painel" data-painel aria-live="polite">
+          <h2>Detalhes</h2>
+          <p>Clica numa peça do esquema.</p>
+        </aside>
+      </div>
     </main>
   </div>
 

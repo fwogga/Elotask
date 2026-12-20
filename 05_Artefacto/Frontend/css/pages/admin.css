@@ -1,0 +1,482 @@
+/* =========================================================================
+   PAINEL DE ADMINISTRAÇÃO (administracao.html)
+   ========================================================================= */
+
+:root {
+  /* Estados das tarefas: um só tom, do claro (início) ao escuro (fim) */
+  --tarefa-por-fazer: #c49cf2;
+  --tarefa-em-progresso: #9147e3;
+  --tarefa-concluida: #552289;
+}
+
+.cabecalho-pagina > div:first-child {
+  flex: 1;
+}
+
+.admin-subtitulo {
+  margin-top: var(--esp-1);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.resumo-numeros__nota {
+  display: block;
+  margin-top: var(--esp-1);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-regular);
+  color: var(--texto-secundario);
+}
+
+.admin-seccao {
+  margin-top: var(--esp-6);
+  padding: var(--esp-6);
+}
+
+.admin-seccao .tabela {
+  margin-top: var(--esp-4);
+}
+
+.admin-seccao__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.admin-seccao__titulo {
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-semibold);
+  color: var(--texto-titulo);
+}
+
+/* --- Legenda e barras ------------------------------------------------------ */
+
+.admin-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+}
+
+.admin-legenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.admin-amostra {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.admin-amostra--por-fazer { background: var(--tarefa-por-fazer); }
+.admin-amostra--em-progresso { background: var(--tarefa-em-progresso); }
+.admin-amostra--concluida { background: var(--tarefa-concluida); }
+
+.admin-barras {
+  display: grid;
+  gap: var(--esp-5);
+  margin-top: var(--esp-5);
+}
+
+.admin-barra__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-2);
+  font-size: var(--texto-sm);
+}
+
+.admin-barra__nome {
+  font-weight: var(--peso-semibold);
+  color: var(--texto-forte);
+}
+
+.admin-barra__resumo {
+  color: var(--texto-secundario);
+}
+
+.admin-barra__trilho {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--progresso-trilho);
+}
+
+.admin-barra__segmento {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6px;
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-semibold);
+  color: var(--texto-inverso);
+  cursor: default;
+}
+
+.admin-barra__segmento.admin-amostra--por-fazer {
+  color: var(--texto-titulo);
+}
+
+.admin-barra__segmento:focus-visible {
+  outline: 2px solid var(--texto-titulo);
+  outline-offset: -2px;
+}
+
+.admin-barra__vazia {
+  align-self: center;
+  padding: 0 var(--esp-3);
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.admin-tabela-dados {
+  margin-top: var(--esp-5);
+  font-size: var(--texto-sm);
+}
+
+.admin-tabela-dados summary {
+  cursor: pointer;
+  color: var(--cor-primaria);
+  font-weight: var(--peso-medio);
+}
+
+.admin-dica {
+  position: absolute;
+  z-index: 50;
+  transform: translate(-50%, -100%);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 8px;
+  background: var(--texto-titulo);
+  color: var(--texto-inverso);
+  font-size: var(--texto-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* =========================================================================
+   ARQUITETURA (estado.html)
+   ========================================================================= */
+
+/* Esquema em cima (largura toda) e painel de detalhes por baixo */
+.arq {
+  display: grid;
+  gap: var(--esp-6);
+  margin-top: var(--esp-6);
+}
+
+.arq__esquema {
+  padding: var(--esp-5);
+}
+
+/* O SVG estica com a largura do cartão (viewBox 1060 x 530) */
+.arq__esquema svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* --- Peças (caixas do esquema) ------------------------------------------- */
+
+.arq-no {
+  cursor: pointer;
+}
+
+.arq-no rect {
+  fill: var(--fundo-superficie);
+  stroke: var(--borda-campo);
+  stroke-width: 1.5;
+  transition: stroke 0.2s, fill 0.2s;
+}
+
+/* Cor da borda conforme o estado: verde, laranja ou vermelho */
+.arq-no--ok rect { stroke: var(--estado-sucesso); }
+.arq-no--aviso rect { stroke: var(--estado-aviso); fill: var(--estado-aviso-fundo); }
+.arq-no--falha rect { stroke: var(--estado-erro); fill: var(--estado-erro-fundo); }
+
+/* Balanceadores com borda tracejada; a peça escolhida com borda grossa */
+.arq-no--balanceador rect { stroke-dasharray: 5 3; }
+.arq-no--selecionado rect { stroke-width: 3; }
+
+/* Foco do teclado: a própria caixa fica com borda escura (em vez do contorno do browser) */
+.arq-no:focus-visible { outline: none; }
+.arq-no:focus-visible rect { stroke: var(--texto-titulo); stroke-width: 3; }
+
+.arq-no__nome { font-size: 15px; font-weight: 600; fill: var(--texto-titulo); }
+.arq-no__detalhe { font-size: 13px; fill: var(--texto-secundario); }
+
+/* Ícone ✓ ! ✕ com a cor do estado */
+.arq-no__icone { font-size: 14px; font-weight: 700; }
+.arq-no--ok .arq-no__icone { fill: var(--estado-sucesso); }
+.arq-no--aviso .arq-no__icone { fill: var(--estado-aviso); }
+.arq-no--falha .arq-no__icone { fill: var(--estado-erro); }
+
+/* --- Ligações ------------------------------------------------------------ */
+
+.arq-ligacao {
+  fill: none;
+  stroke: var(--borda-campo);
+  stroke-width: 1.5;
+}
+
+/* Ligação dos servidores à BD de reserva: pontilhado fino */
+.arq-ligacao--reserva {
+  stroke-dasharray: 2 5;
+}
+
+/* Caminho deste browser: tracejado a "andar" (fica depois do --reserva para ganhar) */
+.arq-ligacao--ativa {
+  stroke: var(--cor-primaria);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+  animation: arq-fluxo 0.8s linear infinite;
+}
+
+@keyframes arq-fluxo {
+  to { stroke-dashoffset: -14; }
+}
+
+/* Quem pediu menos animações no sistema não vê o tracejado a mexer */
+@media (prefers-reduced-motion: reduce) {
+  .arq-ligacao--ativa { animation: none; }
+}
+
+/* Setas de replicação entre db1 e db2 (vermelhas se a cópia parou) */
+.arq-ligacao--replicacao { stroke: var(--cor-destaque); stroke-dasharray: 3 4; }
+.arq-ligacao--parada { stroke: var(--estado-erro); }
+
+.arq-etiqueta {
+  font-size: 13px;
+  fill: var(--texto-secundario);
+}
+
+/* --- Legenda por baixo do esquema ---------------------------------------- */
+
+.arq-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+  margin-top: var(--esp-4);
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+}
+
+/* Quadradinho com a cor de cada estado, desenhado em CSS */
+.arq-legenda span::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--esp-2);
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.arq-legenda__ok { color: var(--estado-sucesso); }
+.arq-legenda__aviso { color: var(--estado-aviso); }
+.arq-legenda__falha { color: var(--estado-erro); }
+
+/* --- Painel de detalhes -------------------------------------------------- */
+
+.arq__painel {
+  align-self: start;
+  padding: var(--esp-5);
+}
+
+.arq__painel h2 {
+  font-size: var(--texto-xl);
+  font-weight: var(--peso-semibold);
+  color: var(--texto-titulo);
+}
+
+.arq__painel p {
+  margin-top: var(--esp-3);
+  font-size: var(--texto-sm);
+  color: var(--texto-corpo);
+}
+
+/* Duas colunas: nome do dado | valor */
+.arq__painel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--esp-2) var(--esp-4);
+  margin-top: var(--esp-4);
+  font-size: var(--texto-sm);
+}
+
+.arq__painel dt {
+  color: var(--texto-secundario);
+}
+
+.arq__painel dd {
+  margin: 0;
+  color: var(--texto-corpo);
+  font-weight: var(--peso-medio);
+}
+/* Os números do resumo do painel ocupam as colunas que couberem */
+.resumo-numeros {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+/* =========================================================================
+   SEPARADORES (Painel / Arquitetura) E FICHA DE UTILIZADOR
+   ========================================================================= */
+
+.admin-abas {
+  display: inline-flex;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-1);
+  border-radius: var(--raio-pilula);
+  background: var(--fundo-suave);
+}
+
+.admin-abas a {
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: var(--raio-pilula);
+  color: var(--texto-secundario);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+
+.admin-abas a[aria-current="page"] {
+  background: var(--fundo-superficie);
+  color: var(--cor-primaria);
+  box-shadow: var(--sombra-cartao);
+}
+
+.admin-abas a:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+}
+
+.admin-contagem {
+  font-weight: var(--peso-regular);
+  color: var(--texto-secundario);
+}
+
+.admin-pesquisa {
+  max-width: 280px;
+}
+
+/* Tabela de utilizadores à esquerda e ficha da pessoa escolhida à direita */
+.admin-pessoas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+.admin-pessoas > .admin-seccao {
+  margin-top: var(--esp-6);
+}
+
+.admin-linha {
+  cursor: pointer;
+}
+
+.admin-linha:hover,
+.admin-linha--escolhida {
+  background: var(--fundo-ativo);
+}
+
+.admin-linha:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: -2px;
+}
+
+.admin-ficha {
+  position: sticky;
+  top: var(--esp-6);
+  margin-top: var(--esp-6);
+  padding: var(--esp-6);
+}
+
+.admin-ficha__topo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.admin-ficha__nome {
+  font-size: var(--texto-lg);
+  color: var(--texto-titulo);
+}
+
+.admin-ficha__perfil {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.admin-ficha__dados {
+  display: grid;
+  gap: var(--esp-3);
+  margin: var(--esp-5) 0;
+}
+
+.admin-ficha__dados dt {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.admin-ficha__dados dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--texto-corpo);
+  font-weight: var(--peso-medio);
+}
+
+.admin-ficha__numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-5);
+  padding: 0;
+  list-style: none;
+}
+
+.admin-ficha__numeros li {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-3);
+  border-radius: var(--raio-controlo);
+  background: var(--fundo-suave);
+  text-align: center;
+}
+
+.admin-ficha__numeros span {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+.admin-ficha__numeros b {
+  font-size: var(--texto-lg);
+  color: var(--texto-titulo);
+}
+
+.admin-ficha__alerta b {
+  color: var(--estado-erro);
+}
+
+.admin-ficha__botao {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-width: 1100px) {
+  .admin-pessoas {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-ficha {
+    position: static;
+  }
+}

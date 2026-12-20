@@ -1,3 +1,6 @@
+/* Ecrãs de autenticação: login, registo (em passos), recuperar e nova palavra-passe.
+   Duas colunas: marca/ilustração (ou passos do registo) à esquerda e cartão do formulário à direita. */
+
 .auth {
   min-height: 100vh;
   display: grid;
@@ -190,14 +193,14 @@
 
 .auth .botao {
   width: 100%;
-  height: 52px;
+  height: 48px;
   border-radius: var(--raio-controlo);
   font-size: var(--texto-md);
   box-shadow: 0 8px 18px rgba(142, 54, 230, 0.25);
 }
 
 .auth .botao:hover {
-  background: var(--cor-primaria-escura);
+  box-shadow: 0 10px 24px rgba(142, 54, 230, 0.32);
 }
 
 .auth .botao:disabled {
@@ -305,4 +308,120 @@
   .auth__cartao {
     padding: var(--esp-6) var(--esp-5);
   }
+}
+
+/* Fundo com brilhos suaves nas cores da marca */
+body:has(.auth) {
+  background:
+    radial-gradient(40% 50% at 10% 10%, rgba(204, 103, 255, 0.14), transparent 70%),
+    radial-gradient(45% 55% at 95% 90%, rgba(142, 54, 230, 0.12), transparent 70%),
+    var(--fundo-pagina);
+}
+
+/* ==========================================================================
+   Registo em passos (registro.html)
+   ========================================================================== */
+
+/* Painel roxo da esquerda com os 3 passos */
+.auth__passos {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  align-self: stretch;
+  padding: 40px;
+  border-radius: 28px;
+  background:
+    radial-gradient(80% 50% at 0% 100%, rgba(204, 103, 255, 0.4), transparent 60%),
+    linear-gradient(165deg, #24105e, #7b2fd0);
+  color: #fff;
+}
+
+.auth__passos-marca { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: var(--peso-bold); color: #fff; }
+.auth__passos-titulo { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
+.auth__passos-texto { margin-top: 12px; font-size: var(--texto-md); line-height: 1.6; color: #e6d3fb; }
+
+.auth__lista-passos { display: flex; flex-direction: column; gap: 12px; margin-top: auto; padding: 0; list-style: none; }
+
+.auth__passo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  transition: background-color var(--transicao);
+}
+
+.auth__passo b { display: block; font-size: var(--texto-md); }
+.auth__passo small { font-size: 13px; color: #d9c4f1; }
+
+.auth__passo-numero {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+/* Passo em que a pessoa está */
+.auth__passo[aria-current="step"] { background: rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.auth__passo[aria-current="step"] .auth__passo-numero { border-color: #fff; background: #fff; color: #7b2fd0; }
+
+/* Passo já feito: círculo verde com um visto */
+.auth__passo--feito .auth__passo-numero { border-color: #1fb67a; background: #1fb67a; color: transparent; position: relative; }
+.auth__passo--feito .auth__passo-numero::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 5px;
+  border-left: 3px solid #fff;
+  border-bottom: 3px solid #fff;
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+/* Barra de progresso no cimo do formulário */
+.auth__progresso-texto { font-size: 13px; font-weight: var(--peso-semibold); color: var(--texto-secundario); }
+.auth__progresso { height: 6px; margin: 8px 0 24px; border-radius: 99px; background: var(--progresso-trilho); overflow: hidden; }
+.auth__progresso span {
+  display: block;
+  width: 50%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cor-destaque), var(--cor-primaria));
+  transition: width 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* Cada passo é um fieldset com a mesma grelha de 2 colunas do formulário */
+.form__passo { margin: 0; padding: 0; border: 0; min-width: 0; }
+.form__passo[hidden] { display: none; }
+.form__passo:not([hidden]) { animation: auth-entrar 0.3s ease; }
+
+.form__acoes { display: flex; gap: 12px; }
+.auth .form__acoes .botao { flex: 1; }
+.auth .form__acoes .form__voltar { flex: 0 0 auto; width: auto; padding: 0 22px; box-shadow: none; }
+
+/* Medidor da força da palavra-passe: 4 barras que se pintam conforme o nível */
+.forca { display: flex; flex-direction: column; gap: 6px; }
+.forca__barras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.forca__barras span { height: 4px; border-radius: 4px; background: var(--progresso-trilho); transition: background-color var(--transicao); }
+.forca__texto { font-size: 12px; font-weight: var(--peso-semibold); color: var(--texto-secundario); }
+
+.forca[data-nivel="1"] .forca__barras span:nth-child(-n + 1) { background: var(--estado-erro); }
+.forca[data-nivel="2"] .forca__barras span:nth-child(-n + 2) { background: #f59e0b; }
+.forca[data-nivel="3"] .forca__barras span:nth-child(-n + 3) { background: #22c55e; }
+.forca[data-nivel="4"] .forca__barras span { background: #15803d; }
+
+@keyframes auth-entrar { from { opacity: 0; transform: translateX(16px); } }
+
+@media (max-width: 900px) {
+  .auth__lista-passos { margin-top: 0; }
+  .auth__passos { padding: 28px; gap: 20px; }
+}
+
+/* No registo o painel de passos é um pouco mais estreito do que o formulário */
+.auth--registo { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px; }
+@media (max-width: 1000px) {
+  .auth--registo { grid-template-columns: 1fr; }
 }

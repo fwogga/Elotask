@@ -7,27 +7,23 @@
 }
 
 .saudacao__subtitulo {
-  font-size: var(--texto-xl);
+  font-size: var(--texto-md);
   color: var(--texto-secundario);
 }
 
 /* --- Estatísticas -------------------------------------------------------- */
 
-.estatisticas {
-  margin-top: 34px;
-}
-
 .estatistica {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 127px;
-  padding: 0 18px;
+  gap: 16px;
+  height: 104px;
+  padding: 0 20px;
 }
 
 .estatistica .icone-bloco {
-  width: 62px;
-  height: 62px;
+  width: 52px;
+  height: 52px;
   border-radius: var(--raio-icone);
 }
 
@@ -37,7 +33,8 @@
 }
 
 .estatistica__rotulo {
-  font-size: 17px;
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
   color: var(--texto-secundario);
   white-space: nowrap;
   overflow: hidden;
@@ -47,7 +44,8 @@
 .estatistica__valor {
   font-size: var(--texto-numero);
   font-weight: var(--peso-bold);
-  line-height: 1.25;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 /* --- Tarefas recentes + Próximas reuniões ------------------------------- */
@@ -100,12 +98,12 @@
 }
 
 .tarefa__projeto {
-  font-size: 15.5px;
+  font-size: var(--texto-sm);
   color: var(--texto-secundario);
 }
 
 .tarefa .etiqueta {
-  padding: 6px 22px;
+  padding: 4px 14px;
 }
 
 .tarefa__prazo {
@@ -160,5 +158,91 @@
 
   .dashboard-fundo::before {
     display: none;
+  }
+}
+
+/* --- Atalhos -------------------------------------------------------------- */
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin-top: var(--esp-5);
+}
+
+.atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 10px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--fundo-superficie);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-medio);
+  color: var(--texto-titulo);
+}
+
+.atalho:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+}
+
+/* Espaço entre os atalhos e os 4 números */
+.estatisticas {
+  margin-top: var(--esp-6);
+}
+
+.estatistica--alerta .estatistica__valor {
+  color: var(--estado-erro);
+}
+
+.tarefa--atrasada .tarefa__prazo {
+  color: var(--estado-erro);
+  font-weight: var(--peso-semibold);
+}
+
+/* --- Notificações recentes -------------------------------------------------- */
+
+.notificacao {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 6px;
+}
+
+a.notificacao:hover .notificacao__titulo {
+  color: var(--cor-primaria);
+}
+
+.notificacao__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: var(--peso-semibold);
+}
+
+.notificacao__mensagem,
+.notificacao__quando {
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.ponto-novo {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+}
+
+@media (max-width: 600px) {
+  .atalhos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .atalho {
+    flex-shrink: 0;
   }
 }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Calendário: mês, semana e lista; eventos, prazos e reuniões. Lógica: js/pages/calendario.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,6 +25,7 @@
     <main class="conteudo conteudo--calendario">
       <div class="calendario">
         <h1 class="titulo-pagina calendario__titulo">Calendário</h1>
+        <p class="subtitulo-pagina calendario__subtitulo">Prazos de entrega, reuniões e eventos dos teus projetos, num só sítio.</p>
 
         <div class="calendario__barra">
           <div class="calendario__navegacao">
@@ -41,6 +43,20 @@
             <button type="button" data-vista="mes" aria-pressed="true">Mês</button>
             <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
           </div>
+        </div>
+
+        <div class="calendario__extra">
+          <label class="sr-only" for="filtro-projeto">Filtrar por projeto</label>
+          <select class="filtro filtro--pequeno" id="filtro-projeto" data-filtro-projeto>
+            <option value="">Todos os projetos</option>
+          </select>
+          <ul class="legenda" aria-label="Legenda">
+            <li><span class="legenda__cor legenda__cor--reuniao"></span> Reunião</li>
+            <li><span class="legenda__cor legenda__cor--prazo"></span> Prazo de tarefa</li>
+            <li><span class="legenda__cor legenda__cor--atrasada"></span> Prazo atrasado</li>
+            <li><span class="legenda__cor legenda__cor--entrega"></span> Entrega de projeto</li>
+            <li><span class="legenda__cor legenda__cor--evento"></span> Evento</li>
+          </ul>
         </div>
 
         <div class="calendario__corpo" data-corpo></div>

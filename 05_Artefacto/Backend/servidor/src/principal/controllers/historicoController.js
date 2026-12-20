@@ -84,7 +84,7 @@ export async function consultarHistorico(req, res) {
           OR h.id_projeto IN (
             SELECT pm.id_projeto
             FROM projeto_membros pm
-            WHERE pm.id_utilizador = ?
+            WHERE pm.id_utilizador = ? AND pm.estado = 'ativo'
           )
         )
       `;
@@ -181,7 +181,7 @@ export async function obterAlteracao(req, res) {
           OR h.id_projeto IN (
             SELECT pm.id_projeto
             FROM projeto_membros pm
-            WHERE pm.id_utilizador = ?
+            WHERE pm.id_utilizador = ? AND pm.estado = 'ativo'
           )
         )
       `;

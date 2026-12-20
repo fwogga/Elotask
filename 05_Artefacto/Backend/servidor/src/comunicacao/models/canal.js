@@ -69,7 +69,7 @@ async function eliminar(idCanal, db) {
 /** O utilizador pertence à equipa? (tabela membros_equipa) */
 async function ehMembroEquipa(idEquipa, idUtilizador, db) {
     const [rows] = await exec(db).query(
-        'SELECT 1 FROM membros_equipa WHERE id_equipa = ? AND id_utilizador = ?',
+        "SELECT 1 FROM membros_equipa WHERE id_equipa = ? AND id_utilizador = ? AND estado = 'ativo'",
         [idEquipa, idUtilizador]
     );
     return rows.length > 0;
@@ -79,7 +79,7 @@ async function ehMembroEquipa(idEquipa, idUtilizador, db) {
 async function filtrarMembrosEquipa(idEquipa, ids, db) {
     if (!ids.length) return [];
     const [rows] = await exec(db).query(
-        'SELECT id_utilizador FROM membros_equipa WHERE id_equipa = ? AND id_utilizador IN (?)',
+        "SELECT id_utilizador FROM membros_equipa WHERE id_equipa = ? AND id_utilizador IN (?) AND estado = 'ativo'",
         [idEquipa, ids]
     );
     return rows.map((r) => r.id_utilizador);

@@ -13,69 +13,65 @@ import {
 
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = express.Router();
 
+// Todas as rotas exigem sessão e pertencer ao projeto (criador, membro ativo ou admin);
+// criar, editar, apagar e reativar exigem também gerir o projeto
+router.use("/:id_projeto/tarefas", autenticarToken, autorizarRecurso("projeto", "consultar"));
+
 // Criar tarefa
 router.post(
   "/:id_projeto/tarefas",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   criarTarefa
 );
 
 // Listar tarefas
 router.get(
   "/:id_projeto/tarefas",
-  autenticarToken,
   listarTarefasProjeto
 );
 
 // Atualizar tarefa
 router.put(
   "/:id_projeto/tarefas/:id_tarefa",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   atualizarTarefa
 );
 
 // Atualizar estado da tarefa
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/estado",
-  autenticarToken,
   atualizarEstadoTarefa
 );
 
 // Eliminar tarefa
 router.delete(
   "/:id_projeto/tarefas/:id_tarefa",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   eliminarTarefa
 );
 
 // Listar tarefas inativas
 router.get(
   "/:id_projeto/tarefas/inativas",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   listarTarefasInativas
 );
 
 // Reativar tarefa
 router.put(
   "/:id_projeto/tarefas/:id_tarefa/reativar",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
+  autorizarRecurso("projeto", "gerir"),
   reativarTarefa
 );
 
 // Consultar tarefa em específico
 router.get(
   "/:id_projeto/tarefas/:id_tarefa",
-  autenticarToken,
   obterTarefaPorId
 );
 

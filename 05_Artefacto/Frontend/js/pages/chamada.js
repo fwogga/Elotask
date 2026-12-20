@@ -1,5 +1,6 @@
-// Videochamada em malha: cada pessoa liga-se diretamente a todas as outras (WebRTC).
+// Videochamada (chamada.html) em malha: cada pessoa liga-se diretamente a todas as outras (WebRTC).
 // O servidor só passa as mensagens de sinalização (oferta, resposta, candidatos ICE).
+// Abre-se com ?conversa=3 ou ?reuniao=5 (começa uma chamada) ou ?id=7 (entra numa que já existe).
 import {
   tempoReal,
   comecarChamada,
@@ -14,9 +15,11 @@ import { esc, aviso, porId } from "../comum.js";
 
 const grelha = document.querySelector("[data-videos]");
 const textoEstado = document.querySelector("[data-estado]");
+// Uma RTCPeerConnection por colega: id do utilizador → ligação
 const ligacoes = new Map();
 const dados = { chamada: null, socket: null, config: null, pessoas: new Map(), eu: null, meuVideo: new MediaStream() };
 
+// Devolve o <video> de uma pessoa; se ainda não existir, cria a caixa com o nome por baixo
 function caixaVideo(id) {
   let caixa = grelha.querySelector(`[data-pessoa="${id}"]`);
   if (!caixa) {
@@ -107,17 +110,21 @@ async function sair() {
   const id = dados.chamada.id_chamada;
   terminar("Saíste da chamada.");
   await sairChamada(id).catch(() => {});
-  history.length > 1 ? history.back() : (location.href = "mensagens.html");
+  // Volta para onde estavas (a conversa ou a reunião); se abriste a chamada direto, vai para as Mensagens
+  if (history.length > 1) history.back();
+  else location.href = "mensagens.html";
 }
 
 function ligarBotoes() {
-  const alternar = (botao, tipo) => {
+  // Liga/desliga o microfone ou a câmara sem sair da chamada; o texto do botão diz o estado
+  const alternar = (botao, tipo, nome) => {
     const ligado = botao.getAttribute("aria-pressed") !== "true";
     botao.setAttribute("aria-pressed", String(ligado));
+    botao.textContent = ligado ? nome : `${nome} desligad${nome === "Câmara" ? "a" : "o"}`;
     dados.meuVideo.getTracks().filter((t) => t.kind === tipo).forEach((t) => (t.enabled = ligado));
   };
-  document.querySelector("[data-microfone]").addEventListener("click", (e) => alternar(e.currentTarget, "audio"));
-  document.querySelector("[data-camara]").addEventListener("click", (e) => alternar(e.currentTarget, "video"));
+  document.querySelector("[data-microfone]").addEventListener("click", (e) => alternar(e.currentTarget, "audio", "Microfone"));
+  document.querySelector("[data-camara]").addEventListener("click", (e) => alternar(e.currentTarget, "video", "Câmara"));
   document.querySelector("[data-sair]").addEventListener("click", sair);
   // Fechar o separador também sai da chamada
   addEventListener("pagehide", () => dados.chamada && sairChamada(dados.chamada.id_chamada));
@@ -153,7 +160,11 @@ async function iniciar() {
   ligarBotoes();
 }
 
+// "Failed to fetch" é a mensagem do browser quando o servidor não responde: troca-se por uma em português
 iniciar().catch((erro) => {
   console.error(erro);
-  terminar(erro.message || "Não foi possível entrar na chamada.");
+  const semServidor = /failed to fetch|networkerror/i.test(erro.message);
+  terminar(semServidor
+    ? "Não foi possível ligar ao servidor. As videochamadas só funcionam com o backend ligado."
+    : erro.message || "Não foi possível entrar na chamada.");
 });

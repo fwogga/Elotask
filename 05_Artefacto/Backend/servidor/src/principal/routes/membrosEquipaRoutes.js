@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import {
@@ -12,56 +11,24 @@ import {
 
 import {
   autenticarToken,
-  autorizarPerfil
+  autorizarPerfil,
+  autorizarRecurso
 } from "../middlewares/autenticacaoMiddleware.js";
 
 const router = Router();
+const perfisAplicacao = ["admin", "gestor", "colaborador"];
+const autenticar = [autenticarToken, autorizarPerfil(...perfisAplicacao)];
 
-// Adicionar um membro a uma equipa
-router.post(
-  "/:id/membros",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  adicionarMembroEquipa
-);
+router.post("/:id/membros", ...autenticar, autorizarRecurso("equipa", "gerir"), adicionarMembroEquipa);
 
-// Listar membros da equipa
-router.get(
-  "/:id/membros",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor", "colaborador"),
-  listarMembrosEquipa
-);
+router.get("/:id/membros", ...autenticar, autorizarRecurso("equipa", "consultar"), listarMembrosEquipa);
 
-// Remover membro da equipa
-router.delete(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  removerMembroEquipa
-);
+router.delete("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("equipa", "gerir"), removerMembroEquipa);
 
-// Reativar membro da equipa
-router.put(
-  "/:id/membros/:id_utilizador/reativar",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  reativarMembroEquipa
-);
+router.put("/:id/membros/:id_utilizador/reativar", ...autenticar, autorizarRecurso("equipa", "gerir"), reativarMembroEquipa);
 
-// Listar membros inativos da equipa
-router.get(
-  "/:id/membros/inativos",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  listarMembrosInativosEquipa
-);
+router.get("/:id/membros/inativos", ...autenticar, autorizarRecurso("equipa", "gerir"), listarMembrosInativosEquipa);
 
-// Atualizar a função do membro da equipa
-router.put(
-  "/:id/membros/:id_utilizador",
-  autenticarToken,
-  autorizarPerfil("admin", "gestor"),
-  atualizarFuncaoMembro
-);
+router.put("/:id/membros/:id_utilizador", ...autenticar, autorizarRecurso("equipa", "gerir"), atualizarFuncaoMembro);
+
 export default router;

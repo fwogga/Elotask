@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Início do estudante: resumo, projetos, prazos, reuniões e notificações. Lógica: js/pages/dashboard.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,17 +24,20 @@
 
     <main class="conteudo">
       <header class="barra-topo">
-        <form class="pesquisa" role="search">
+        <!-- Pesquisa: ao carregar em Enter abre as Tarefas já filtradas por este texto -->
+        <form class="pesquisa" role="search" action="tarefas.html">
           <img src="../assets/icons/search.svg" alt="" width="24" height="24">
-          <label class="sr-only" for="pesquisa">Pesquisar</label>
-          <input id="pesquisa" type="search" placeholder="Pesquisar...">
+          <label class="sr-only" for="pesquisa">Pesquisar tarefas</label>
+          <input id="pesquisa" name="pesquisa" type="search" placeholder="Pesquisar tarefas…">
         </form>
       </header>
 
       <section class="saudacao">
         <h1 class="titulo-pagina">Olá, <span data-primeiro-nome></span>! 👋</h1>
-        <p class="saudacao__subtitulo">Aqui está um resumo do teu trabalho.</p>
+        <p class="saudacao__subtitulo" data-contexto>Aqui está um resumo do teu trabalho.</p>
       </section>
+
+      <nav class="atalhos" aria-label="Atalhos" data-atalhos></nav>
 
       <section aria-label="Resumo">
         <ul class="grelha-4 estatisticas" data-estatisticas></ul>
@@ -50,19 +54,28 @@
       <div class="dashboard-fundo">
         <section class="seccao">
           <div class="seccao__cabecalho">
-            <h2 class="seccao__titulo">Tarefas recentes</h2>
+            <h2 class="seccao__titulo">Próximos prazos</h2>
             <a class="link" href="tarefas.html">Ver todas</a>
           </div>
           <ul class="cartao lista" data-tarefas></ul>
         </section>
 
-        <section class="seccao">
-          <div class="seccao__cabecalho">
-            <h2 class="seccao__titulo">Próximas reuniões</h2>
-            <a class="link" href="reunioes.html">Ver todas</a>
-          </div>
-          <ul class="cartao lista reunioes" data-reunioes></ul>
-        </section>
+        <div>
+          <section class="seccao">
+            <div class="seccao__cabecalho">
+              <h2 class="seccao__titulo">Próximas reuniões</h2>
+              <a class="link" href="reunioes.html">Ver todas</a>
+            </div>
+            <ul class="cartao lista reunioes" data-reunioes></ul>
+          </section>
+
+          <section class="seccao">
+            <div class="seccao__cabecalho">
+              <h2 class="seccao__titulo">Notificações recentes</h2>
+            </div>
+            <ul class="cartao lista notificacoes-recentes" data-notificacoes></ul>
+          </section>
+        </div>
       </div>
     </main>
   </div>

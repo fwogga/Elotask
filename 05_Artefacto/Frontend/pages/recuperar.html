@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt">
+<!-- Pedir ligação para nova palavra-passe. Estilos: css/auth.css · Lógica: js/pages/auth.js (data-form="recuperar") -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recuperar palavra-passe · EloTask</title>
+  <link rel="icon" href="../assets/img/logo-elotask.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/auth.css">
+
+  <script type="module" src="../js/pages/auth.js"></script>
+</head>
+<body>
+  <main class="auth">
+
+    <section class="auth__marca">
+      <img class="auth__logo" src="../assets/img/logo-elotask.png" alt="" width="96" height="100">
+      <p class="auth__nome">EloTask</p>
+      <p class="auth__slogan">Pessoas. Tarefas. Projetos.</p>
+      <img class="auth__ilustracao" src="../assets/img/ilustracao-equipa.png"
+           alt="Três colegas a trabalhar em conjunto com portáteis" width="460" height="340">
+    </section>
+
+    <section class="auth__cartao">
+      <h1 class="auth__titulo">Recuperar palavra-passe</h1>
+      <p class="auth__subtitulo">Indica o email da tua conta. Vamos enviar-te uma ligação para criares uma nova palavra-passe.</p>
+
+      <p class="aviso aviso--sucesso" data-aviso hidden role="status"></p>
+
+      <form class="form form--coluna" data-form="recuperar" novalidate>
+        <p class="aviso aviso--erro form__total" data-erro-geral hidden role="alert"></p>
+
+        <div class="campo">
+          <label for="email">Email da conta</label>
+          <input id="email" name="email" type="email" autocomplete="email"
+                 placeholder="nome@exemplo.com" aria-describedby="erro-email">
+          <p class="campo__erro" id="erro-email"></p>
+        </div>
+
+        <button class="botao" type="submit">Enviar ligação</button>
+
+        <p class="auth__rodape">
+          Já te lembraste? <a href="login.html">Voltar ao início de sessão</a>
+        </p>
+      </form>
+    </section>
+
+  </main>
+</body>
+</html>

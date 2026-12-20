@@ -1,0 +1,12 @@
+{
+  "name": "elotask-monitor",
+  "version": "1.0.0",
+  "description": "Lê o estado de cada peça da arquitetura para o dashboard de administração",
+  "main": "monitor.js",
+  "type": "commonjs",
+  "scripts": { "start": "node monitor.js" },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.0"
+  }
+}

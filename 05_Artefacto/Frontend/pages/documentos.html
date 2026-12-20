@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+<!-- Documentos: tabela, carregar, descarregar, mudar nome e apagar. Lógica: js/pages/documentos.js -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,7 +24,10 @@
 
     <main class="conteudo conteudo--documentos">
       <header class="cabecalho-pagina">
-        <h1 class="titulo-pagina">Documentos</h1>
+        <div class="cabecalho-pagina__textos">
+          <h1 class="titulo-pagina">Documentos</h1>
+          <p class="subtitulo-pagina">Os ficheiros do grupo, organizados por projeto.</p>
+        </div>
         <form class="pesquisa pesquisa--contorno pesquisa--documentos" role="search" data-pesquisa>
           <img src="../assets/icons/search.svg" alt="" width="22" height="22">
           <label class="sr-only" for="pesquisa">Pesquisar documentos</label>
@@ -31,16 +35,25 @@
         </form>
         <button class="botao botao--compacto" type="button" data-carregar>
           <img src="../assets/icons/plus.svg" alt="" width="24" height="24">
-          Carregar
+          Carregar documento
         </button>
         <input type="file" data-ficheiro multiple hidden>
       </header>
+
+      <p class="aviso-erro documentos__indisponivel" data-indisponivel hidden>Os documentos ainda não estão disponíveis no servidor. Assim que a equipa do backend terminar esta parte, os ficheiros aparecem aqui.</p>
 
       <div class="separadores" role="tablist" aria-label="Filtrar documentos">
         <button class="separador" type="button" role="tab" id="tab-todos" aria-controls="tabela-documentos" aria-selected="true" data-separador="todos">Todos</button>
         <button class="separador" type="button" role="tab" id="tab-projetos" aria-controls="tabela-documentos" aria-selected="false" tabindex="-1" data-separador="projetos">Projetos</button>
         <button class="separador" type="button" role="tab" id="tab-pessoais" aria-controls="tabela-documentos" aria-selected="false" tabindex="-1" data-separador="pessoais">Pessoais</button>
         <button class="separador" type="button" role="tab" id="tab-recentes" aria-controls="tabela-documentos" aria-selected="false" tabindex="-1" data-separador="recentes">Recentes</button>
+      </div>
+
+      <div class="filtros filtros--documentos">
+        <label class="sr-only" for="filtro-projeto">Filtrar por projeto</label>
+        <select class="filtro" id="filtro-projeto" data-filtro-projeto>
+          <option value="">Projeto: Todos</option>
+        </select>
       </div>
 
       <div class="cartao tabela-documentos" id="tabela-documentos" role="tabpanel" aria-labelledby="tab-todos">
@@ -50,11 +63,12 @@
               <th scope="col">Nome</th>
               <th scope="col">Projeto</th>
               <th scope="col">Tipo</th>
-              <th scope="col">Última modificação</th>
+              <th scope="col">Autor</th>
+              <th scope="col">Data</th>
               <th scope="col"><span class="sr-only">Ações</span></th>
             </tr>
           </thead>
-          <tbody data-linhas></tbody>
+          <tbody data-linhas><tr><td colspan="6"><p class="carregando" role="status">A carregar documentos…</p></td></tr></tbody>
         </table>
       </div>
     </main>
@@ -70,9 +84,18 @@
           <option value="">Pessoais (só eu vejo)</option>
         </select>
       </div>
+      <div class="formulario__total envio" data-envio hidden>
+        <div class="progresso">
+          <div class="progresso__trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso do envio" data-envio-trilho>
+            <div class="progresso__barra" style="width: 0%" data-envio-barra></div>
+          </div>
+          <span data-envio-texto>0%</span>
+        </div>
+      </div>
+      <p class="aviso-erro formulario__total" data-erro-envio role="alert" hidden></p>
       <div class="dialogo__acoes formulario__total">
         <button class="botao botao--secundario" type="button" data-cancelar>Cancelar</button>
-        <button class="botao" type="submit">Carregar</button>
+        <button class="botao" type="submit" data-botao-carregar>Carregar</button>
       </div>
     </form>
   </dialog>

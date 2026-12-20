@@ -25,6 +25,9 @@ const env = {
 
     frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
 
+    // Redis para o Socket.IO entre réplicas (vazio = sem Redis, só funciona dentro da mesma réplica)
+    redisUrl: process.env.REDIS_URL || '',
+
     authMode: process.env.AUTH_MODE || 'jwt',
     jwt: {
         secret: process.env.JWT_SECRET,
@@ -58,7 +61,9 @@ const env = {
 
     lembretes: {
         ativos: bool(process.env.LEMBRETES_ATIVOS, true),
-        intervaloS: num(process.env.LEMBRETES_INTERVALO_S, 60)
+        intervaloS: num(process.env.LEMBRETES_INTERVALO_S, 60),
+        // Quantos minutos antes da reunião se envia o lembrete aos participantes
+        reuniaoMin: num(process.env.LEMBRETE_REUNIAO_MIN, 30)
     }
 };
 

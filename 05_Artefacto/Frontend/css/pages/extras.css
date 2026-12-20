@@ -1,4 +1,4 @@
-/* Ecrãs simples: Notificações, Assistente IA, Administração, Estado do sistema e Turnos */
+/* Ecrãs simples: Notificações, Assistente IA, Administração e Arquitetura */
 
 .lista-simples {
   margin-top: var(--esp-6);
@@ -222,60 +222,6 @@
   background: var(--estado-sucesso);
 }
 
-/* --- Turnos --------------------------------------------------------------- */
-
-.turnos-dia {
-  margin-top: var(--esp-6);
-}
-
-.turnos-dia__titulo {
-  margin-bottom: var(--esp-3);
-  font-size: var(--texto-lg);
-  font-weight: var(--peso-semibold);
-}
-
-.turnos-dia__lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--esp-4);
-}
-
-.turno {
-  display: grid;
-  gap: var(--esp-3);
-  padding: var(--esp-5);
-}
-
-.turno--meu {
-  border-color: var(--cor-primaria);
-}
-
-.turno__cabecalho {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-3);
-}
-
-.turno__nome {
-  font-weight: var(--peso-semibold);
-}
-
-.turno__hora {
-  font-size: var(--texto-sm);
-  color: var(--texto-secundario);
-}
-
-@media (max-width: 700px) {
-  .lista-simples > li {
-    flex-wrap: wrap;
-  }
-
-  .bolha {
-    max-width: 90%;
-  }
-}
-
 /* --- Videochamada --------------------------------------------------------- */
 
 .videos {
@@ -339,4 +285,98 @@
 .seccao__titulo {
   font-size: var(--texto-lg);
   font-weight: var(--peso-semibold);
+}
+
+/* --- Assistente IA: contexto, a pensar e ferramentas --------------------------- */
+
+.assistente__intro {
+  margin-top: var(--esp-2);
+  color: var(--texto-secundario);
+}
+
+.assistente-grelha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--esp-5);
+  align-items: start;
+}
+
+.assistente-grelha .assistente {
+  margin-top: var(--esp-5);
+}
+
+.assistente__contexto {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-5);
+  border-bottom: 1px solid var(--divisoria);
+  font-size: var(--texto-sm);
+  color: var(--texto-secundario);
+}
+
+.bolha--a-pensar {
+  color: var(--texto-secundario);
+}
+
+.bolha--a-pensar::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: reticencias 1.2s steps(4, end) infinite;
+}
+
+@keyframes reticencias {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+.bolha--erro {
+  background: var(--estado-erro-fundo);
+  color: var(--estado-erro);
+}
+
+.ia-ferramentas {
+  margin-top: var(--esp-5);
+  padding: var(--esp-5);
+}
+
+.ia-ferramentas__titulo {
+  font-size: var(--texto-md);
+  font-weight: var(--peso-semibold);
+}
+
+.ia-ferramentas ul {
+  margin: var(--esp-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ia-ferramentas li + li {
+  border-top: 1px solid var(--divisoria);
+}
+
+.ia-ferramentas a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--esp-3) 0;
+}
+
+.ia-ferramentas a:hover strong {
+  color: var(--cor-primaria);
+}
+
+.ia-ferramentas span {
+  font-size: var(--texto-xs);
+  color: var(--texto-secundario);
+}
+
+@media (max-width: 1100px) {
+  .assistente-grelha {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -12,6 +12,8 @@ import {
   getLembretes,
   getEquipas,
   escolherEquipa,
+  estadoSessao,
+  terminarSessao,
 } from "./api/client.js";
 
 // ==========================================================================
@@ -178,6 +180,95 @@ export function pedirDados(titulo, campos, rotuloBotao = "Guardar") {
   });
 }
 
+// Formulário numa janela que só fecha quando o envio corre bem.
+// campos: [{ nome, rotulo, tipo, valor, opcoes: [[valor, texto]], obrigatorio, ajuda }]
+//   tipo "escolhas" = lista de caixas (valor é um array)
+// validar(dados) devolve { campo: mensagem } ou nada; enviar(dados) pode lançar um erro,
+// que aparece no topo da janela. Devolve o que enviar() devolver, ou null se cancelar.
+export function abrirFormulario({ titulo, campos, rotuloBotao = "Guardar", validar, enviar }) {
+  const controlo = ({ nome, tipo = "text", opcoes = [], valor = "" }) => {
+    const id = `form-${nome}`;
+    if (tipo === "select") {
+      return `<select id="${id}" name="${nome}" aria-describedby="erro-${nome}">${opcoes.map(([v, t]) =>
+        `<option value="${esc(v)}"${String(v) === String(valor) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+    }
+    if (tipo === "textarea") return `<textarea id="${id}" name="${nome}" rows="3" aria-describedby="erro-${nome}">${esc(valor)}</textarea>`;
+    if (tipo === "escolhas") {
+      const escolhidos = (valor || []).map(String);
+      return `<div class="form-escolhas" id="${id}">${opcoes.map(([v, t]) => `
+        <label class="form-escolha"><input type="checkbox" name="${nome}" value="${esc(v)}"${escolhidos.includes(String(v)) ? " checked" : ""}> ${esc(t)}</label>`).join("") ||
+        '<p class="vazio">Sem opções.</p>'}</div>`;
+    }
+    return `<input id="${id}" name="${nome}" type="${tipo}" value="${esc(valor)}" aria-describedby="erro-${nome}">`;
+  };
+  const campoHtml = (c) => `
+    <div class="campo formulario__total">
+      <label for="form-${c.nome}">${esc(c.rotulo)}${c.obrigatorio ? "" : c.tipo === "escolhas" ? "" : ' <span class="opcional">(opcional)</span>'}</label>
+      ${controlo(c)}
+      ${c.ajuda ? `<p class="campo__ajuda">${esc(c.ajuda)}</p>` : ""}
+      <p class="campo__erro" id="erro-${c.nome}"></p>
+    </div>`;
+
+  const dialogo = document.createElement("dialog");
+  dialogo.className = "dialogo dialogo--pequeno";
+  dialogo.innerHTML = `
+    <form class="formulario" novalidate>
+      <h2 class="dialogo__titulo formulario__total">${esc(titulo)}</h2>
+      <p class="aviso-erro formulario__total" role="alert" hidden></p>
+      ${campos.map(campoHtml).join("")}
+      <div class="dialogo__acoes formulario__total">
+        <button class="botao botao--secundario" type="button" data-cancelar>Cancelar</button>
+        <button class="botao" type="submit">${esc(rotuloBotao)}</button>
+      </div>
+    </form>`;
+  document.body.append(dialogo);
+  dialogo.showModal();
+
+  const form = dialogo.querySelector("form");
+  const erroGeral = form.querySelector(".aviso-erro");
+  const botao = form.querySelector("[type=submit]");
+
+  const ler = () => Object.fromEntries(campos.map(({ nome, tipo }) => [nome,
+    tipo === "escolhas"
+      ? [...form.querySelectorAll(`[name="${nome}"]:checked`)].map((i) => i.value)
+      : (form.elements[nome]?.value ?? "").trim()]));
+
+  return new Promise((resolver) => {
+    const fechar = (resultado) => { dialogo.close(); dialogo.remove(); resolver(resultado); };
+    form.querySelector("[data-cancelar]").addEventListener("click", () => fechar(null));
+    dialogo.addEventListener("cancel", (e) => { e.preventDefault(); fechar(null); });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dados = ler();
+      const erros = { ...Object.fromEntries(campos.filter((c) => c.obrigatorio && !dados[c.nome]?.length)
+        .map((c) => [c.nome, "Campo obrigatório."])), ...(validar?.(dados) ?? {}) };
+      for (const c of campos) {
+        const msg = erros[c.nome] ?? "";
+        form.querySelector(`#erro-${c.nome}`).textContent = msg;
+        form.elements[c.nome]?.setAttribute?.("aria-invalid", msg ? "true" : "false");
+      }
+      const primeiro = campos.find((c) => erros[c.nome]);
+      if (primeiro) {
+        form.querySelector(`#form-${primeiro.nome}`)?.focus();
+        return;
+      }
+      botao.disabled = true;
+      erroGeral.hidden = true;
+      try {
+        fechar(enviar ? (await enviar(dados)) ?? dados : dados);
+      } catch (erro) {
+        erroGeral.textContent = erro.message;
+        erroGeral.hidden = false;
+        botao.disabled = false;
+      }
+    });
+  });
+}
+
+// Mensagem de «a carregar» numa lista ou zona da página
+export const carregando = (texto = "A carregar…") => `<p class="carregando" role="status">${esc(texto)}</p>`;
+
 // ==========================================================================
 // Cartão de projeto (Início e Projetos)
 // ==========================================================================
@@ -200,7 +291,7 @@ export function cartaoProjeto(p) {
           <span class="icone-bloco${cor}">${icone(p.icone, 28)}</span>
           <h3 class="projeto__nome">${esc(p.nome)}</h3>
         </div>
-        <span class="etiqueta etiqueta--ponto etiqueta--${estado.classe}">${estado.rotulo}</span>
+        <span class="etiqueta etiqueta--ponto etiqueta--${p.arquivado ? "aviso" : estado.classe}">${p.arquivado ? "Arquivado" : estado.rotulo}</span>
         <div class="progresso">
           <div class="progresso__trilho" role="progressbar" aria-valuenow="${progresso}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de ${esc(p.nome)}">
             <div class="progresso__barra" style="width: ${progresso}%"></div>
@@ -208,6 +299,7 @@ export function cartaoProjeto(p) {
           <span>${progresso}%</span>
         </div>
         <p class="projeto__rodape">${icone("user.svg", 18)} ${p.tarefasPendentes} ${p.tarefasPendentes === 1 ? "tarefa pendente" : "tarefas pendentes"}</p>
+        ${p.fim ? `<p class="projeto__rodape${estaAtrasada(p.fim) && p.estado !== "concluido" ? " projeto__rodape--atrasado" : ""}">${icone("calendar-sm.svg", 18)} Entrega: ${dataCurta(p.fim)}</p>` : ""}
       </a>
     </li>`;
 }
@@ -224,10 +316,11 @@ export const NAV_ITENS = [
   { id: "tarefas", rotulo: "Tarefas", pagina: "tarefas.html", icone: "nav-tarefas.svg" },
   { id: "projetos", rotulo: "Projetos", pagina: "projetos.html", icone: "nav-projetos.svg" },
   { id: "calendario", rotulo: "Calendário", pagina: "calendario.html", icone: "nav-calendario.svg" },
+  { id: "progresso", rotulo: "O meu progresso", pagina: "progresso.html", icone: "nav-progresso.svg" },
   { id: "mensagens", rotulo: "Mensagens", pagina: "mensagens.html", icone: "nav-mensagens.svg" },
   { id: "documentos", rotulo: "Documentos", pagina: "documentos.html", icone: "nav-documentos.svg" },
   { id: "reunioes", rotulo: "Reuniões", pagina: "reunioes.html", icone: "nav-reunioes.svg" },
-  { id: "turnos", rotulo: "Turnos", pagina: "turnos.html", icone: "nav-turnos.svg" },
+  { id: "equipas", rotulo: "Equipas", pagina: "equipas.html", icone: "nav-equipas.svg" },
 ];
 
 // Ecrãs extra, numa lista mais compacta por baixo da principal
@@ -235,7 +328,7 @@ export const NAV_EXTRA = [
   { id: "assistente", rotulo: "Assistente IA", pagina: "assistente.html", icone: "nav-assistente.svg" },
   { id: "historico", rotulo: "Histórico", pagina: "historico.html", icone: "clock.svg" },
   { id: "administracao", rotulo: "Administração", pagina: "administracao.html", icone: "nav-admin.svg", soAdmin: true },
-  { id: "estado", rotulo: "Estado do sistema", pagina: "estado.html", icone: "nav-estado.svg", soAdmin: true },
+  { id: "estado", rotulo: "Arquitetura", pagina: "estado.html", icone: "nav-estado.svg", soAdmin: true },
 ];
 
 function itemNav(item, ativo, naoLidas) {
@@ -254,6 +347,14 @@ function itemNav(item, ativo, naoLidas) {
     </li>`;
 }
 
+// Páginas só de administradores: quem não é volta ao Início com um aviso (dashboard.html?semAcesso=1)
+export async function exigirAdmin() {
+  const utilizador = await getUtilizadorAtual();
+  if (utilizador.tipo === "admin") return true;
+  location.replace("dashboard.html?semAcesso=1");
+  return false;
+}
+
 export async function renderSidebar(el) {
   const utilizador = await getUtilizadorAtual();
   const ativo = el.dataset.ativo;
@@ -261,7 +362,7 @@ export async function renderSidebar(el) {
 
   // Quem não é administrador não vê nem abre os ecrãs de administração
   if (!admin && NAV_EXTRA.some((item) => item.soAdmin && item.id === ativo)) {
-    location.replace("dashboard.html");
+    location.replace("dashboard.html?semAcesso=1");
     return;
   }
 
@@ -316,7 +417,8 @@ async function ligarTrocaEquipa(el) {
           </button>
         </li>`).join("") || '<li class="vazio">Ainda não fazes parte de nenhuma equipa.</li>'}
     </ul>
-    <a class="trocar-equipa__todas" href="equipas.html">Ver todas as equipas</a>`;
+    <a class="trocar-equipa__todas" href="equipas.html">Ver todas as equipas</a>
+    <button class="trocar-equipa__todas trocar-equipa__sair" type="button" data-sair>Terminar sessão</button>`;
   document.body.append(painel);
 
   function abrir(aberto) {
@@ -333,6 +435,11 @@ async function ligarTrocaEquipa(el) {
   document.addEventListener("click", (e) => { if (!painel.contains(e.target) && !botao.contains(e.target)) abrir(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") abrir(false); });
   painel.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-sair]")) {
+      abrir(false);
+      await sair();
+      return;
+    }
     const escolha = e.target.closest("[data-equipa]");
     if (!escolha) return;
     await escolherEquipa(Number(escolha.dataset.equipa));
@@ -368,6 +475,21 @@ function iconeNotificacao(tipo = "") {
 }
 
 const quando = (v) => `${diaRelativo(v)}, ${hora(v)}`;
+
+// Página que a notificação abre (pela entidade a que se refere, ou pelo tipo)
+export function linkNotificacao(n) {
+  const id = n.entidadeId;
+  const tipo = n.entidadeTipo || n.tipo || "";
+  if (tipo.includes("reuniao")) return id ? `reunioes.html?id=${id}` : "reunioes.html";
+  if (tipo.includes("tarefa") || tipo.includes("prazo")) return id ? `tarefas.html?tarefa=${id}` : "tarefas.html";
+  if (tipo.includes("canal")) return id ? `mensagens.html?canal=${id}` : "mensagens.html";
+  if (tipo.includes("conversa") || tipo.includes("mensagem")) return id ? `mensagens.html?c=${id}` : "mensagens.html";
+  if (tipo.includes("chamada")) return id ? `chamada.html?id=${id}` : "mensagens.html";
+  if (tipo.includes("projeto")) return id ? `projetos.html?id=${id}` : "projetos.html";
+  if (tipo.includes("documento")) return "documentos.html";
+  if (tipo.includes("convite") || tipo.includes("equipa")) return "equipas.html";
+  return null;
+}
 
 function iniciarSino() {
   const sino = document.createElement("div");
@@ -415,6 +537,7 @@ function iniciarSino() {
           <p>${esc(n.mensagem)}</p>
           <p class="sino__quando">${quando(n.criadaEm)}</p>
           <p class="sino__acoes">
+            ${linkNotificacao(n) ? `<a class="botao-texto" href="${linkNotificacao(n)}" data-abrir="${n.id}">Abrir</a>` : ""}
             ${n.lida ? "" : `<button class="botao-texto" type="button" data-lida="${n.id}">Marcar como lida</button>`}
             <button class="botao-texto" type="button" data-apagar="${n.id}">Apagar</button>
           </p>
@@ -447,6 +570,14 @@ function iniciarSino() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") abrir(false); });
 
   painel.addEventListener("click", async (e) => {
+    // Abrir também a marca como lida
+    const ligacao = e.target.closest("[data-abrir]");
+    if (ligacao) {
+      e.preventDefault();
+      await marcarNotificacaoLida(Number(ligacao.dataset.abrir)).catch(() => {});
+      location.href = ligacao.getAttribute("href");
+      return;
+    }
     const lida = e.target.closest("[data-lida]");
     const apagar = e.target.closest("[data-apagar]");
     if (lida) await marcarNotificacaoLida(Number(lida.dataset.lida));
@@ -467,10 +598,22 @@ function iniciarSino() {
   render().catch(() => {});
 }
 
-// Desenha a sidebar e o sino em qualquer página da aplicação
-const sidebar = document.querySelector("[data-sidebar]");
-if (sidebar) {
-  renderSidebar(sidebar);
-  avisarChamadas().catch(() => {});
+export async function sair() {
+  if (!(await confirmar("Tem a certeza de que quer terminar a sessão?", "Terminar sessão"))) return;
+  await terminarSessao();
+  location.href = "login.html?saiu=1";
 }
-if (sidebar || document.querySelector("[data-sino]")) iniciarSino();
+
+// Desenha a sidebar e o sino em qualquer página da aplicação; sem sessão volta ao login
+const sidebar = document.querySelector("[data-sidebar]");
+const privada = sidebar || document.querySelector("[data-sino]");
+const sessao = privada ? estadoSessao() : "ativa";
+if (sessao !== "ativa") {
+  location.replace(sessao === "expirou" ? "login.html?expirou=1" : "login.html");
+} else {
+  if (sidebar) {
+    renderSidebar(sidebar);
+    avisarChamadas().catch(() => {});
+  }
+  if (sidebar || document.querySelector("[data-sino]")) iniciarSino();
+}
