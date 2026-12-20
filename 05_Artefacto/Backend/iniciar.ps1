@@ -12,7 +12,9 @@ Set-Location $PSScriptRoot
 # Registo de tudo o que aparece no ecrã, para ajudar se algo correr mal
 $pastaLogs = Join-Path $PSScriptRoot 'scripts_teste\logs'
 New-Item -ItemType Directory -Force -Path $pastaLogs | Out-Null
-Start-Transcript -Path (Join-Path $pastaLogs 'iniciar.log') -Force | Out-Null
+# Se a pasta dos registos não aceitar escrita, o registo vai para a pasta temporária do Windows
+try { Start-Transcript -Path (Join-Path $pastaLogs 'iniciar.log') -Force | Out-Null }
+catch { try { Start-Transcript -Path (Join-Path $env:TEMP 'elotask-iniciar.log') -Force | Out-Null } catch { } }
 
 function Titulo($texto) { Write-Host ""; Write-Host "== $texto" -ForegroundColor Cyan }
 function Ok($texto) { Write-Host "   $texto" -ForegroundColor Green }
@@ -125,8 +127,8 @@ function EsperarBasesDeDados {
 }
 
 # --- 5. Versão das bases de dados -------------------------------------------------
-# O 05_demonstracao.sql grava a versão na tabela versao_bd; bases de dados mais antigas não a têm
-$VersaoBd = 5
+# O 05_demonstracao.sql e o 06_cifrar.sql gravam a versão na tabela versao_bd; bases de dados mais antigas não a têm
+$VersaoBd = 6
 function BasesDeDadosAtuais {
   $r = Correr @('compose', 'exec', '-T', 'db1', 'sh', '-c', 'mysql -N -uroot -p$MYSQL_ROOT_PASSWORD elotask -e SELECT\ MAX\(versao\)\ FROM\ versao_bd')
   if ($r.codigo -ne 0) { return $false }
@@ -150,16 +152,38 @@ if (BasesDeDadosAtuais) {
   Ok "Repostas e atualizadas."
 }
 
-# --- 6. API ------------------------------------------------------------------------
-Titulo "6/6  API"
+# --- 6. HTTPS e API -----------------------------------------------------------------
+# O contentor "certificados" gera o certificado na primeira vez; o Windows passa a confiar nele
+# (Chrome e Edge usam a lista do Windows), por isso o browser não mostra aviso
+function ConfiarCertificado {
+  $ficheiro = Join-Path $PSScriptRoot 'certificados\gerados\autoridade.crt'
+  if (-not (Test-Path $ficheiro)) { Aviso "Não encontrei o certificado HTTPS em certificados\gerados."; return }
+  $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 $ficheiro
+  if (Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.Thumbprint -eq $cert.Thumbprint }) {
+    Ok "O Windows já confia no certificado HTTPS do EloTask."
+    return
+  }
+  Aviso "O Windows vai perguntar se instala o certificado ""EloTask - autoridade local"": responda Sim."
+  try {
+    Import-Certificate -FilePath $ficheiro -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+    Ok "Certificado HTTPS instalado."
+  } catch {
+    Aviso "Certificado não instalado: o browser vai avisar. Abra https://localhost:8081 e https://localhost:8080 e escolha Avançar."
+  }
+}
+
+Titulo "6/6  HTTPS e API"
+ConfiarCertificado
 # Os servidores arrancaram antes da replicação: reiniciar garante a ligação à BD já pronta
 Correr @('compose', 'restart', 'servidor1', 'servidor2') | Out-Null
 $limite = (Get-Date).AddMinutes(2)
 while ($true) {
-  try {
-    $r = Invoke-WebRequest -Uri 'http://localhost:8081/api/health/database' -UseBasicParsing -TimeoutSec 5
-    if ($r.StatusCode -eq 200) { break }
-  } catch { }
+  # Só para saber se a API já responde (o certificado pode ainda não estar instalado)
+  $ErrorActionPreference = 'Continue'
+  & curl.exe -fsk -o NUL --max-time 5 'https://localhost:8081/api/health/database'
+  $respondeu = ($LASTEXITCODE -eq 0)
+  $ErrorActionPreference = 'Stop'
+  if ($respondeu) { break }
   if ((Get-Date) -gt $limite) { Parar "A API não respondeu em 2 minutos. Veja: docker compose logs servidor1" }
   Start-Sleep -Seconds 3
 }
@@ -167,10 +191,10 @@ Ok "API a responder."
 
 & docker compose ps
 Write-Host ""
-Write-Host "EloTask pronto em http://localhost:8080" -ForegroundColor Green
+Write-Host "EloTask pronto em https://localhost:8080" -ForegroundColor Green
 Write-Host "Contas de demonstração (palavra-passe elotask123):"
 Write-Host "   miguel.almeida@elotask.pt   (gestor do Grupo 09)"
 Write-Host "   deuwer.rabelais@elotask.pt  (Grupo 09; também cassia.baptista e marlinda.congo)"
 Write-Host "   admin@elotask.pt            (administrador: arquitetura e métricas)"
-Start-Process 'http://localhost:8080'
+Start-Process 'https://localhost:8080'
 Read-Host "Carregue em Enter para fechar"

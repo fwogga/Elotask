@@ -126,11 +126,15 @@ async function iniciar() {
   document.querySelector("[data-primeiro-nome]").textContent = eu.nome.split(" ")[0];
   document.querySelector("[data-contexto]").innerHTML = contexto(eu, equipas);
   document.querySelector("[data-atalhos]").innerHTML = renderAtalhos();
+  // Os números do resumo contam todas as tarefas dos projetos ativos, como a página de projetos
+  const idsAtivos = new Set(ativos.map((p) => p.id));
+  const doResumo = tarefas.filter((t) => idsAtivos.has(t.projetoId));
+  const abertas = doResumo.filter((t) => t.estado !== "concluida");
   document.querySelector("[data-estatisticas]").innerHTML = renderEstatisticas({
     projetosAtivos: ativos.length,
-    pendentes: porFazer.length,
-    atrasadas: porFazer.filter((t) => estaAtrasada(t.prazo)).length,
-    concluidas: minhas.length - porFazer.length,
+    pendentes: abertas.length,
+    atrasadas: abertas.filter((t) => estaAtrasada(t.prazo)).length,
+    concluidas: doResumo.length - abertas.length,
   });
   document.querySelector("[data-projetos]").innerHTML = ativos.length
     ? ativos.slice(0, 4).map(cartaoProjeto).join("")

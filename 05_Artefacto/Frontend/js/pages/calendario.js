@@ -254,7 +254,7 @@ function abrirEvento(id) {
       <p class="evento-detalhe__quando">${diaRelativo(e.inicio)}, ${hora(e.inicio)} – ${hora(e.fim)}</p>
       ${e.descricao ? `<p class="evento-detalhe__descricao">${esc(e.descricao)}</p>` : ""}
       <div class="dialogo__acoes">
-        <button class="botao botao--perigo" type="button" data-acao="cancelar">Cancelar evento</button>
+        <button class="botao-texto botao--perigo-texto" type="button" data-acao="cancelar">Cancelar evento</button>
         <button class="botao botao--secundario" type="button" data-acao="editar">Editar</button>
         <button class="botao" type="button" data-acao="fechar">Fechar</button>
       </div>

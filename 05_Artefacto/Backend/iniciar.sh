@@ -120,8 +120,8 @@ esperar_bases_de_dados() {
 }
 
 # --- 5. Versão das bases de dados -------------------------------------------------
-# O 05_demonstracao.sql grava a versão na tabela versao_bd; bases de dados mais antigas não a têm
-VERSAO_BD=5
+# O 05_demonstracao.sql e o 06_cifrar.sql gravam a versão na tabela versao_bd; bases de dados mais antigas não a têm
+VERSAO_BD=6
 bases_de_dados_atuais() {
   local v
   v=$(docker compose exec -T db1 sh -c 'mysql -N -uroot -p"$MYSQL_ROOT_PASSWORD" elotask -e "SELECT MAX(versao) FROM versao_bd"' 2>/dev/null | tail -1 | tr -dc '0-9')
@@ -144,23 +144,41 @@ else
   ok "Repostas e atualizadas."
 fi
 
-# --- 6. API ------------------------------------------------------------------------
-titulo "6/6  API"
+# --- 6. HTTPS e API -----------------------------------------------------------------
+# O contentor "certificados" gera o certificado na primeira vez; no Mac, o sistema passa a confiar nele
+confiar_certificado() {
+  local ca=certificados/gerados/autoridade.crt
+  [[ -f $ca ]] || { aviso "Não encontrei o certificado HTTPS em certificados/gerados."; return; }
+  command -v security >/dev/null 2>&1 || { aviso "Para não ver o aviso do browser, instale $ca como certificado confiável."; return; }
+  if security verify-cert -c certificados/gerados/servidor.crt -p ssl -s localhost >/dev/null 2>&1; then
+    ok "O Mac já confia no certificado HTTPS do EloTask."
+    return
+  fi
+  aviso "O Mac vai pedir a sua palavra-passe para confiar no certificado \"EloTask - autoridade local\"."
+  if security add-trusted-cert -r trustRoot -k "$HOME/Library/Keychains/login.keychain-db" "$ca"; then
+    ok "Certificado HTTPS instalado."
+  else
+    aviso "Certificado não instalado: o browser vai avisar. Abra https://localhost:8081 e https://localhost:8080 e escolha continuar."
+  fi
+}
+
+titulo "6/6  HTTPS e API"
+confiar_certificado
 # Os servidores arrancaram antes da replicação: reiniciar garante a ligação à BD já pronta
 docker compose restart servidor1 servidor2 >/dev/null 2>&1
 for _ in $(seq 1 40); do
-  curl -fs -o /dev/null http://localhost:8081/api/health/database && break
+  curl -fsk -o /dev/null https://localhost:8081/api/health/database && break
   sleep 3
 done
-curl -fs -o /dev/null http://localhost:8081/api/health/database || parar "A API não respondeu em 2 minutos. Veja: docker compose logs servidor1"
+curl -fsk -o /dev/null https://localhost:8081/api/health/database || parar "A API não respondeu em 2 minutos. Veja: docker compose logs servidor1"
 ok "API a responder."
 
 docker compose ps
-printf '\n\033[32mEloTask pronto em http://localhost:8080\033[0m\n'
+printf '\n\033[32mEloTask pronto em https://localhost:8080\033[0m\n'
 echo "Contas de demonstração (palavra-passe elotask123):"
 echo "   miguel.almeida@elotask.pt   (gestor do Grupo 09)"
 echo "   deuwer.rabelais@elotask.pt  (Grupo 09; também cassia.baptista e marlinda.congo)"
 echo "   admin@elotask.pt            (administrador: arquitetura e métricas)"
-if command -v open >/dev/null 2>&1; then open http://localhost:8080
-elif command -v xdg-open >/dev/null 2>&1; then xdg-open http://localhost:8080 >/dev/null 2>&1
+if command -v open >/dev/null 2>&1; then open https://localhost:8080
+elif command -v xdg-open >/dev/null 2>&1; then xdg-open https://localhost:8080 >/dev/null 2>&1
 fi

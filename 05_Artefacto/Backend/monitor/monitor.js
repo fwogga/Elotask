@@ -1,6 +1,7 @@
 // Monitor da arquitetura: verifica cada contentor e devolve o estado em JSON.
 // Só lê; não liga nem desliga nada. Só responde a um token JWT de administrador.
 const http = require('node:http');
+const https = require('node:https');
 const dns = require('node:dns').promises;
 const net = require('node:net');
 const jwt = require('jsonwebtoken');
@@ -9,25 +10,56 @@ const mysql = require('mysql2/promise');
 const PORTA = 9000;
 const LIMITE_MS = 1500;
 
-async function pedidoHttp(url) {
-  const inicio = Date.now();
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(LIMITE_MS) });
-    const texto = await r.text();
-    let corpo = null;
-    try { corpo = JSON.parse(texto); } catch { /* páginas HTML não são JSON */ }
-    return { ok: r.ok, ms: Date.now() - inicio, codigo: r.status, corpo };
-  } catch (erro) {
-    return { ok: false, ms: Date.now() - inicio, erro: erro.name === 'TimeoutError' ? 'Sem resposta' : 'Não responde' };
-  }
+// Os nomes dos contentores são resolvidos uma vez por verificação, com limite de tempo e sem usar
+// o getaddrinfo do sistema: com um contentor parado, o nome dele pode demorar segundos a falhar e
+// isso atrasava todas as outras verificações (que ficavam vermelhas sem estarem em baixo).
+const resolvedor = new dns.Resolver({ timeout: 1000, tries: 1 });
+
+async function resolverNome(host) {
+  try { return (await resolvedor.resolve4(host))[0]; } catch { return null; }
 }
 
-async function baseDados(host) {
+const PARADO = { ok: false, ms: 0, erro: 'Parado' };
+
+// Pedido HTTP(S) ao IP já resolvido; o nome continua no URL para o certificado HTTPS ser validado
+function pedidoHttp(url, ip) {
+  if (!ip) return Promise.resolve({ ...PARADO });
+  const inicio = Date.now();
+  const u = new URL(url);
+  const modulo = u.protocol === 'https:' ? https : http;
+  const lookup = (_nome, opcoes, cb) => (opcoes && opcoes.all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4));
+  return new Promise((resolver) => {
+    let terminado = false;
+    let limite = null;
+    const fim = (r) => {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(limite);
+      resolver({ ms: Date.now() - inicio, ...r });
+    };
+    const pedido = modulo.get(u, { lookup }, (res) => {
+      let texto = '';
+      res.setEncoding('utf8');
+      res.on('data', (parte) => { texto += parte; });
+      res.on('end', () => {
+        let corpo = null;
+        try { corpo = JSON.parse(texto); } catch { /* páginas HTML não são JSON */ }
+        fim({ ok: res.statusCode >= 200 && res.statusCode < 300, codigo: res.statusCode, corpo });
+      });
+      res.on('error', () => fim({ ok: false, erro: 'Não responde' }));
+    });
+    limite = setTimeout(() => { fim({ ok: false, erro: 'Sem resposta' }); pedido.destroy(); }, LIMITE_MS);
+    pedido.on('error', () => fim({ ok: false, erro: 'Não responde' }));
+  });
+}
+
+async function baseDados(ip) {
+  if (!ip) return { ...PARADO };
   const inicio = Date.now();
   let ligacao;
   try {
     ligacao = await mysql.createConnection({
-      host, user: 'root', password: process.env.DB_PASSWORD, connectTimeout: LIMITE_MS,
+      host: ip, user: 'root', password: process.env.DB_PASSWORD, connectTimeout: LIMITE_MS,
     });
     const [[id]] = await ligacao.query('SELECT @@server_id AS servidor, @@read_only AS so_leitura');
     const [[contagem]] = await ligacao.query(
@@ -57,10 +89,11 @@ async function baseDados(host) {
 }
 
 // O Redis responde a PING com +PONG (protocolo de texto, sem precisar de biblioteca)
-function redis(host) {
+function redis(ip) {
+  if (!ip) return Promise.resolve({ ...PARADO });
   const inicio = Date.now();
   return new Promise((resolver) => {
-    const s = net.connect({ host, port: 6379 });
+    const s = net.connect({ host: ip, port: 6379 });
     const fim = (r) => { s.destroy(); resolver({ ms: Date.now() - inicio, ...r }); };
     s.setTimeout(LIMITE_MS, () => fim({ ok: false, erro: 'Sem resposta' }));
     s.on('error', () => fim({ ok: false, erro: 'Não responde' }));
@@ -69,33 +102,30 @@ function redis(host) {
   });
 }
 
-async function servidor(host) {
+async function servidor(host, ip) {
   const [saude, bd] = await Promise.all([
-    pedidoHttp(`http://${host}:3000/api/health`),
-    pedidoHttp(`http://${host}:3000/api/health/database`),
+    pedidoHttp(`http://${host}:3000/api/health`, ip),
+    pedidoHttp(`http://${host}:3000/api/health/database`, ip),
   ]);
   return { ...saude, bd_ok: bd.ok };
 }
 
-async function ip(host) {
-  try { return (await dns.lookup(host)).address; } catch { return null; }
-}
-
 async function estado() {
   const nomes = ['frontend1', 'frontend2', 'servidor1', 'servidor2', 'ia1', 'ia2', 'db1', 'db2', 'redis'];
-  const [lbFrontend, lbBackend, frontend1, frontend2, servidor1, servidor2, ia1, ia2, db1, db2, cache, ...ips] = await Promise.all([
-    pedidoHttp('http://balanceador-frontend/'),
-    pedidoHttp('http://balanceador-backend:8081/api/health'),
-    pedidoHttp('http://frontend1/'),
-    pedidoHttp('http://frontend2/'),
-    servidor('servidor1'),
-    servidor('servidor2'),
-    pedidoHttp('http://ia1:8000/health'),
-    pedidoHttp('http://ia2:8000/health'),
-    baseDados('db1'),
-    baseDados('db2'),
-    redis('redis'),
-    ...nomes.map(ip),
+  const todos = ['balanceador-frontend', 'balanceador-backend', ...nomes];
+  const ip = Object.fromEntries(await Promise.all(todos.map(async (n) => [n, await resolverNome(n)])));
+  const [lbFrontend, lbBackend, frontend1, frontend2, servidor1, servidor2, ia1, ia2, db1, db2, cache] = await Promise.all([
+    pedidoHttp('https://balanceador-frontend/', ip['balanceador-frontend']),
+    pedidoHttp('https://balanceador-backend:8081/api/health', ip['balanceador-backend']),
+    pedidoHttp('http://frontend1/', ip.frontend1),
+    pedidoHttp('http://frontend2/', ip.frontend2),
+    servidor('servidor1', ip.servidor1),
+    servidor('servidor2', ip.servidor2),
+    pedidoHttp('http://ia1:8000/health', ip.ia1),
+    pedidoHttp('http://ia2:8000/health', ip.ia2),
+    baseDados(ip.db1),
+    baseDados(ip.db2),
+    redis(ip.redis),
   ]);
   const limpar = ({ corpo, ...resto }) => resto;
   return {
@@ -110,7 +140,7 @@ async function estado() {
       redis: cache,
     },
     // Para o dashboard traduzir o cabeçalho X-Servidor (um IP) no nome do contentor
-    ips: Object.fromEntries(nomes.map((n, i) => [n, ips[i]])),
+    ips: Object.fromEntries(nomes.map((n) => [n, ip[n]])),
   };
 }
 

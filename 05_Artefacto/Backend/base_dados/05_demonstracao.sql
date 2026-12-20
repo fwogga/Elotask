@@ -111,8 +111,9 @@ proc: BEGIN
     (@final, @miguel, 'Ensaiar a demonstração ao vivo', 'Seguir o roteiro com os tempos de cada pessoa.', 'alta', 'pendente', @hoje - INTERVAL 3 DAY, NULL, @hoje + INTERVAL 1 DAY);
   SET @t_ensaio = LAST_INSERT_ID();
   INSERT INTO tarefas (id_projeto, id_criador, titulo, descricao, prioridade, estado, data_criacao, data_inicio, prazo) VALUES
-    (@final, @miguel, 'HTTPS no balanceador', 'Certificado e redirecionamento de HTTP para HTTPS.', 'urgente', 'pendente', @hoje - INTERVAL 2 DAY, NULL, NULL);
+    (@final, @miguel, 'HTTPS no balanceador', 'Certificado e redirecionamento de HTTP para HTTPS.', 'urgente', 'concluida', @hoje - INTERVAL 2 DAY, @hoje - INTERVAL 1 DAY, @hoje);
   SET @t_https = LAST_INSERT_ID();
+  UPDATE tarefas SET data_conclusao = @hoje WHERE id_tarefa = @t_https;
   INSERT INTO tarefas (id_projeto, id_criador, titulo, descricao, prioridade, estado, data_criacao, data_inicio, prazo) VALUES
     (@final, @miguel, 'Vídeo de demonstração (máx. 3 min)', 'Montagem do vídeo com a história do Deuwer.', 'baixa', 'pendente', @hoje - INTERVAL 2 DAY, NULL, @hoje + INTERVAL 1 DAY);
   SET @t_video = LAST_INSERT_ID();
@@ -121,6 +122,7 @@ proc: BEGIN
     (@t_gtid, @marlinda, @hoje - INTERVAL 28 DAY), (@t_gtid, @deuwer, @hoje - INTERVAL 28 DAY),
     (@t_redis, @marlinda, @hoje - INTERVAL 12 DAY),
     (@t_lemb, @marlinda, @hoje - INTERVAL 10 DAY),
+    (@t_commit, @miguel, @hoje - INTERVAL 9 DAY),
     (@t_commit, @deuwer, @hoje - INTERVAL 9 DAY),
     (@t_falhas, @deuwer, @hoje - INTERVAL 7 DAY), (@t_falhas, @miguel, @hoje - INTERVAL 7 DAY),
     (@t_csp, @marlinda, @hoje - INTERVAL 20 DAY),

@@ -8,9 +8,10 @@ Scripts para Windows. Correm-se com duplo clique, a partir de qualquer pasta. Pr
 
 | Script | O que faz |
 | --- | --- |
-| `arrancar_tudo.bat` | O mesmo que `Backend/iniciar.bat`. |
 | `testar_falha.bat` | Vê que servidor está a responder, desliga-o à força com 120 pedidos a correr, conta os que falham e mede o tempo até voltar a responder. |
-| `repor_dados.bat` | Apaga a base de dados e volta a carregar `01_elotask.sql`, `02_palavras_passe.sql`, `03_dados_apresentacao.sql`, `04_alteracoes.sql` e `05_demonstracao.sql` no db1; a replicação copia para o db2. Antes, guarda uma cópia em `logs/`. |
+| `repor_dados.bat` | Apaga a base de dados e volta a carregar `01_elotask.sql`, `02_palavras_passe.sql`, `03_dados_apresentacao.sql`, `04_alteracoes.sql`, `05_demonstracao.sql` e `06_cifrar.sql` no db1; a replicação copia para o db2. Antes, guarda uma cópia em `logs/`. |
 | `verificar.bat` | Mostra os registos e o estado da replicação do db1 e do db2. |
+
+Para ver as ligações HTTPS sem aviso do browser, o `iniciar.bat` instala no Windows o certificado local do EloTask (gerado em `Backend/certificados/gerados`, fora do GitHub).
 
 Os registos e as cópias ficam em `logs/`, que não vai para o GitHub. As contas de demonstração usam a palavra-passe `elotask123`.

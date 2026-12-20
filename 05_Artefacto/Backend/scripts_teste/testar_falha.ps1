@@ -1,11 +1,16 @@
 # Teste de falha do backend: desliga o servidor que esta a responder, com 120 pedidos a correr
 Set-Location (Join-Path $PSScriptRoot "..")
 New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot "logs") | Out-Null
-Start-Transcript -Path (Join-Path $PSScriptRoot "logs\testar_falha.log") -Force | Out-Null
+try { Start-Transcript -Path (Join-Path $PSScriptRoot "logs\testar_falha.log") -Force | Out-Null }
+catch { try { Start-Transcript -Path (Join-Path $env:TEMP "elotask-testar_falha.log") -Force | Out-Null } catch { } }
 $compose = Join-Path (Get-Location) "docker-compose.yml"
-$url = "http://localhost:8081/api/health"
+$url = "https://localhost:8081/api/health"
+# Devolve o cabecalho X-Servidor (quem respondeu) ou nada se o pedido falhou
 function Pedido {
-    try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 $url; return "$($r.Headers['X-Servidor'])" } catch { return $null }
+    $cabecalhos = & curl.exe -fsk -o NUL -D - --max-time 5 $url 2>$null
+    if ($LASTEXITCODE -ne 0) { return $null }
+    foreach ($linha in $cabecalhos) { if ($linha -imatch '^X-Servidor:\s*(.+?)\s*$') { return $Matches[1] } }
+    return ""
 }
 $ips = @{}
 foreach ($s in "servidor1", "servidor2") {
@@ -23,7 +28,7 @@ Write-Host "===== ANTES =====" -ForegroundColor Cyan
 docker compose ps --format "table {{.Service}}`t{{.Status}}"
 $alvo = Nome (Pedido)
 Write-Host "Pedido respondido por: $alvo"
-if ($alvo -notlike "servidor*") { Write-Host "Nenhum servidor responde; arranca primeiro o Docker."; Stop-Transcript | Out-Null; exit 1 }
+if ($alvo -notlike "servidor*") { Write-Host "Nenhum servidor responde; arranca primeiro o Docker."; try { Stop-Transcript | Out-Null } catch { }; exit 1 }
 
 Write-Host ""
 Write-Host "===== FALHA: docker compose kill $alvo (com pedidos a correr) =====" -ForegroundColor Yellow
@@ -52,4 +57,4 @@ Write-Host "$alvo a responder outra vez em $([math]::Round(((Get-Date) - $t0).To
 Write-Host ""
 Write-Host "===== DEPOIS =====" -ForegroundColor Cyan
 docker compose ps --format "table {{.Service}}`t{{.Status}}"
-Stop-Transcript | Out-Null
+try { Stop-Transcript | Out-Null } catch { }
