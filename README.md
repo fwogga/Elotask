@@ -33,6 +33,7 @@ LEIF01 | 26-27
 - [Inteligência Artificial](#inteligência-artificial)
 - [Segurança](#segurança)
 - [Tolerância a falhas e testes](#tolerância-a-falhas-e-testes)
+- [Como executar](#como-executar)
 - [Estado e próximos passos](#estado-e-próximos-passos)
 - [Links](#links)
 
@@ -214,8 +215,8 @@ Foram implementadas várias medidas para proteger os dados e controlar o acesso 
 - **Variáveis de ambiente:** proteção de credenciais e chaves fora do código-fonte.
 - **Transações e bloqueios:** proteção da consistência das operações críticas.
 - **Histórico e eliminação lógica:** apoio à rastreabilidade das alterações.
-
-**Nota:** a comunicação HTTPS/TLS ainda não está ativa e permanece como trabalho a concluir.
+- **HTTPS:** os dois balanceadores só aceitam HTTPS (TLS 1.2 e 1.3); um pedido em HTTP é redirecionado. O certificado é gerado em cada computador.
+- **Cifra em repouso:** as tabelas das duas bases de dados MySQL ficam cifradas no disco (AES-256, plugin keyring_file). Os binlogs da replicação e os anexos ainda não estão cifrados.
 
 ## Tolerância a falhas e testes
 
@@ -237,6 +238,43 @@ Existem, contudo, limitações identificadas:
 - A comunicação em tempo real entre réplicas Socket.IO necessita de um mecanismo partilhado.
 - O limite de pedidos ao serviço de IA ainda necessita de um contador partilhado.
 - O limite de ligações à base de dados por réplica precisa de confirmação.
+
+## Como executar
+
+É preciso o **Docker Desktop** aberto. Todos os scripts estão em `05_Artefacto/Backend`.
+
+**Windows:** fazer duplo clique em `iniciar.bat` (ou correr `.\iniciar.bat` no PowerShell dentro dessa pasta).
+**Mac ou Linux:** no Terminal, dentro dessa pasta, correr `bash iniciar.sh`.
+
+O script de arranque:
+
+1. abre o Docker Desktop, se estiver fechado;
+2. cria o ficheiro `.env` com chaves aleatórias, se ainda não existir;
+3. constrói e arranca os contentores (a primeira vez demora alguns minutos);
+4. espera pelas duas bases de dados e pela replicação;
+5. se as bases de dados forem de uma versão antiga, pergunta se as repõe (responder **S**);
+6. instala o certificado HTTPS local (o Windows pede confirmação: responder **Sim**) e abre https://localhost:8080.
+
+Contas de demonstração (palavra-passe `elotask123`): `miguel.almeida@elotask.pt` (gestor do Grupo 09), `deuwer.rabelais@elotask.pt`, `cassia.baptista@elotask.pt`, `marlinda.congo@elotask.pt` e `admin@elotask.pt` (administrador: arquitetura e métricas).
+
+Scripts de teste, em `05_Artefacto/Backend/scripts_teste` (Windows):
+
+| Script | O que faz |
+|---|---|
+| `testar_falha.bat` | Desliga à força o servidor que está a responder, com 120 pedidos a correr; conta os pedidos falhados e mede o tempo até voltar a responder. |
+| `verificar.bat` | Mostra o estado da replicação do db1 e do db2, o número de registos em cada uma e quantas tabelas estão cifradas. |
+| `repor_dados.bat` | Apaga a base de dados e volta a carregar os scripts `01` a `06` de `base_dados` no db1 (a replicação copia para o db2). Guarda antes uma cópia em `scripts_teste/logs`. |
+
+Os registos de cada execução ficam em `scripts_teste/logs` (fora do GitHub). Os restantes scripts correm sozinhos dentro do Docker: `base_dados/replicacao.sh` liga a replicação entre as duas bases de dados e `certificados/gerar.sh` gera o certificado HTTPS.
+
+Comandos úteis, dentro de `05_Artefacto/Backend`:
+
+```text
+docker compose ps                               estado de cada contentor
+docker compose logs -f balanceador-backend      pedidos e falhas vistos pelo balanceador
+docker compose logs servidor1 servidor2         arranque dos servidores, Redis e lembretes
+docker compose down -v                          apaga os contentores e os dados (o iniciar volta a criá-los)
+```
 
 ## Estado e próximos passos
 
